@@ -1,0 +1,33 @@
+# 2026 年 12 月 4 日查询验证
+
+环境为 Node.js `22.23.1`、`@antv/ava@4.0.6`、AVA 的 `github` 数据源和 `duckdb-sql` 引擎。源配置使用统计周期起点前一秒作为 `since`。GitHub 原记录使用原帖或公开 API 独立核对。
+
+## 数据表
+
+用 `ava schema` 实际读到 `issues` 和 `pull_requests`。两表均以 `number` 为主键，`number` 为 `INTEGER`，`title`、`author` 和 `html_url` 为 `VARCHAR`，`state` 为含 `closed`、`open` 的枚举，`author_association` 为含 `FIRST_TIMER` 和 `FIRST_TIME_CONTRIBUTOR` 的枚举，`author_is_bot` 为 `BOOLEAN`，`created_at` 和 `updated_at` 为 UTC `TIMESTAMP`。`pull_requests.is_draft` 为可空 `BOOLEAN`。两份 SQL 只使用这些已确认的列。 [AVA GitHub 数据源](https://ava.antv.vision/zh/documentation/data/online-services/github/)
+
+## `inclusionAI/Avernet` 首个样例
+
+采集完成于北京时间 16:15:48（UTC 08:15:48）。AVA SDK 实际执行 `source`、`schema`、最小 `SELECT` 和两份准备 SQL。CLI 多次达到 110 秒的 GitHub 分页时限。成功的本地 SDK 验证为 GitHub 公开 REST 请求增加了单次超时和进程内重试缓存，本次成功运行用时约 102 秒，所有 12 页均为这次运行直接从 `api.github.com` 取得的 HTTP 200。表的装载及 SQL 执行均由 AVA 完成。 [AVA API](https://ava.antv.vision/zh/documentation/reference/api/)
+
+- 快照有 347 个开放 PR，`follow-up.sql` 返回 175 个长期未更新的非草稿 PR，首次贡献者条件命中 0 个。347 个开放 PR 的总数也与 GitHub 搜索结果一致。 [GitHub 开放 PR](https://github.com/inclusionAI/Avernet/pulls?q=is%3Apr+is%3Aopen)
+- 对照使用 GitHub GraphQL 的 `pullRequests` 按 `updatedAt` 升序读取 200 个去重开放 PR，末条更新时间晚于静置上限 `2026-11-20 08:15:48` UTC，直接对 `isDraft` 和 `updatedAt` 应用同一规则，结果也是 175 个。复查时 GraphQL 返回 346 个开放 PR。GitHub 搜索的 `draft:false updated:<=…` 返回 177 个，验收复核采用逐条读取 PR 字段的 GraphQL 结果。 [GitHub GraphQL 仓库参考](https://docs.github.com/en/graphql/reference/repos#repository)
+- 北京时间 11 月 23 日 00:00 至 11 月 30 日 00:00 的 `weekly-activity.sql` 返回 `new_issues=22`、`new_prs=251`。GitHub 搜索 API 用同一窗口分别返回 22、251，均未标记结果不完整。 [GitHub Issue 对照](https://github.com/inclusionAI/Avernet/issues?q=is%3Aissue+created%3A2026-11-22T16%3A00%3A00Z..2026-11-29T15%3A59%3A59Z) · [GitHub PR 对照](https://github.com/inclusionAI/Avernet/pulls?q=is%3Apr+created%3A2026-11-22T16%3A00%3A00Z..2026-11-29T15%3A59%3A59Z)
+- 下列抽样记录的编号、状态、草稿标记、作者、作者关系、创建时间、最后更新时间和原帖链接均与 `gh api repos/inclusionAI/Avernet/pulls/<number>` 相符。两条都是 `open`、`draft=false`、`author_association=NONE`，在快照时均已超过 14 天。
+
+| PR | 作者 | GitHub 最后更新时间（UTC） | AVA 静置天数 |
+| --- | --- | --- | ---: |
+| [#892](https://github.com/inclusionAI/Avernet/pull/892) | `chenxushao` | `2026-08-10 02:22:42` | 116 |
+| [#954](https://github.com/inclusionAI/Avernet/pull/954) | `qiudl` | `2026-08-12 13:51:31` | 113 |
+
+## `antvis/AVA` 对照
+
+北京时间 16:02:40 至 16:03:08 完成加载，用最小查询读到 #1134。AVA 的 `number=1134`、`state=open`、`is_draft=false`、`author=DoubleCore`、`author_association=CONTRIBUTOR`、`updated_at=2026-12-04 02:48:11` UTC 及原帖链接，分别与 GitHub API 的 `number`、`state`、`draft`、`user.login`、`author_association`、`updated_at` 和 `html_url` 相符。 [PR #1134](https://github.com/antvis/AVA/pull/1134) · [原始 API 记录](https://api.github.com/repos/antvis/AVA/pulls/1134)
+
+- 两份准备 SQL 都执行成功。按该时点采集的 5 个开放 PR，两个行动条件的命中行均为 0。
+- 北京时间 11 月 23 日至 11 月 30 日半开区间的结果是 `new_issues=3`、`new_prs=3`。GitHub 搜索分页接口分别返回 Issue #1124、#1125、#1126 和 PR #1127、#1128、#1129，均未标记结果不完整。 [GitHub Issue 对照](https://github.com/antvis/AVA/issues?q=is%3Aissue+created%3A2026-11-22T16%3A00%3A00Z..2026-11-29T15%3A59%3A59Z) · [GitHub PR 对照](https://github.com/antvis/AVA/pulls?q=is%3Apr+created%3A2026-11-22T16%3A00%3A00Z..2026-11-29T15%3A59%3A59Z)
+
+## 空周期与边界
+
+- `weekly-activity.sql` 在仓库创建前的周期实测返回一行 `new_issues=0`、`new_prs=0`。`follow-up.sql` 的真实空清单返回 `data: []` 和 `rowCount: 0`。
+- 在 AVA 中用 SQL `VALUES` 构造固定边界样例，实际返回三行。14 天整的开放非草稿命中静置，一个同时符合静置和首次贡献的 PR 只出现一次，首次贡献者的开放草稿命中首次贡献条件。差一秒到 14 天的 PR、普通草稿、已关闭 PR、已标记机器人和作者关系未知的草稿均排除。窗口边界样例返回 `new_issues=1`、`new_prs=1`，验证了起点计入、终点排除。
