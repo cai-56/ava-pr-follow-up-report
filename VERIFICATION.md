@@ -31,3 +31,8 @@
 
 - `weekly-activity.sql` 在仓库创建前的周期实测返回一行 `new_issues=0`、`new_prs=0`。`follow-up.sql` 的真实空清单返回 `data: []` 和 `rowCount: 0`。
 - 在 AVA 中用 SQL `VALUES` 构造固定边界样例，实际返回三行。14 天整的开放非草稿命中静置，一个同时符合静置和首次贡献的 PR 只出现一次，首次贡献者的开放草稿命中首次贡献条件。差一秒到 14 天的 PR、普通草稿、已关闭 PR、已标记机器人和作者关系未知的草稿均排除。窗口边界样例返回 `new_issues=1`、`new_prs=1`，验证了起点计入、终点排除。
+
+## 首次 GitHub Actions 交付
+
+- 以 Avernet 手动运行成功，周期为北京时间 2026 年 11 月 23 日 00:00 至 11 月 30 日 00:00。首期周报显示新建 Issue 22 个、新建 PR 251 个，和上述 GitHub 搜索核对一致。16:36:28 的快照显示长期未更新且非草稿的 PR 176 个，首次贡献者开放 PR 0 个。仓库中的样例来自本次运行产物。 [成功运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47298927493) · [首期周报](examples/avernet-2026-11-30.md)
+- 用同一 workflow 手动切换到 `cai-56/ava-pr-follow-up-report`，用同一周区间验证空周。三项测试通过，运行成功并上传 Markdown，行动清单 0 条。 [换库与空周运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47299081461)

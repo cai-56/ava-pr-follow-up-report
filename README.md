@@ -8,6 +8,8 @@
 
 定时运行是每周一北京时间 09:17（UTC 01:17）。运行页面的 Summary 显示计数，Artifacts 中的 `weekly-pr-follow-up` 包含完整 `report.md`。 [Workflow](.github/workflows/weekly-report.yml)
 
+首期样例可直接在线阅读。另一次手动运行把目标换成这个仓库，并验证了空周照常生成 Markdown。 [Avernet 首期周报](examples/avernet-2026-11-30.md) · [首次运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47298927493) · [换库与空周验证](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47299081461)
+
 本地需要 Node.js 22.13 或更高版本。安装依赖后运行 `npm test` 和 `npm run report`，周报写入 `output/report.md`。
 
 ```powershell
