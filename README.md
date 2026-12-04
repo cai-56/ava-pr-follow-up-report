@@ -1,0 +1,41 @@
+# 给开源维护者的待跟进 PR 周报
+
+面向开源维护者的 [AVA #1131](https://github.com/antvis/AVA/issues/1131) 周报项目。以 `inclusionAI/Avernet` 为默认样例，查询最近一周的新建 Issue 和 PR，并列出仍应跟进的开放 PR。行动清单的每条记录均附 GitHub 原帖链接。
+
+## 运行周报
+
+在 GitHub 的 **Actions → Weekly PR follow-up report → Run workflow** 手动运行。`repository` 可填写任意公开的 `owner/name`。留空时使用仓库变量 `REPORT_REPOSITORY`，默认 `inclusionAI/Avernet`。`week_end` 可选，填北京时间的周一日期 `YYYY-MM-DD` 以复跑该周；留空时使用最近已结束的完整自然周。
+
+定时运行是每周一北京时间 09:17（UTC 01:17）。运行页面的 Summary 显示计数，Artifacts 中的 `weekly-pr-follow-up` 包含完整 `report.md`。 [Workflow](.github/workflows/weekly-report.yml)
+
+本地需要 Node.js 22.13 或更高版本。安装依赖后运行 `npm test` 和 `npm run report`，周报写入 `output/report.md`。
+
+```powershell
+npm ci
+npm test
+$env:REPORT_REPOSITORY = 'inclusionAI/Avernet'
+npm run report
+```
+
+公开仓库可以匿名查询，遇到限流时可在本地提供 `GH_TOKEN` 或 `GITHUB_TOKEN`。在 Actions 中默认使用运行自带的令牌。固定 `@antv/ava@4.0.6`，数据装载使用 AVA GitHub 数据源，统计和筛选均由 AVA 的 DuckDB 引擎执行。 [数据源文档](https://ava.antv.vision/zh/documentation/data/online-services/github/)
+
+## 周期与输出
+
+统计周期采用北京时间上一个完整自然周，周一 00:00（含）到本周一 00:00（不含）。例如 2026 年 12 月 4 日手动运行，周期是 11 月 23 日 00:00 至 11 月 30 日 00:00，北京时间。对应 SQL 的 UTC 时间是 `2026-11-22 16:00:00` 至 `2026-11-29 16:00:00`。`weekly-activity.sql` 只统计窗口内新建的 Issue 和 PR，包含此后关闭的记录。
+
+行动清单使用本次 AVA 采集的 GitHub 快照。以采集完成时的 UTC 时间计算静置天数，按完整 24 小时取整。周报同时标出统计周期与采集时间，历史周重跑时行动清单反映重跑时的开放记录。PR 在采集期间状态变化时，公开原帖上的状态也可能与快照不同。
+
+| 指标 | SQL 口径 | 建议动作 |
+| --- | --- | --- |
+| 长期未更新 | `state = 'open'`、`is_draft IS FALSE`、距离最后更新至少 14 天（含） | 回看更新记录，补充下一步或请相关人员跟进 |
+| 首次贡献者 | 开放 PR 中，`author_association` 为 `FIRST_TIME_CONTRIBUTOR` 或 `FIRST_TIMER`，且 `author_is_bot IS FALSE`。包含草稿并显示其状态 | 给出首次反馈或说明下一步 |
+
+首次贡献沿用 GitHub 的作者关系标签，`NONE` 和未知关系不纳入。最后更新时间取 `updated_at`，可用于安排回看。记录同时满足两项时保留一行并显示两个命中原因。先列长期未更新项，再按更新时间由早到晚、PR 编号升序排列。
+
+报告头包含仓库名、统计周期、采集时间及新建 Issue／PR 数。清单输出 PR 编号和标题、GitHub 原帖链接、作者、作者关系、草稿状态、创建时间、最后更新时间、完整静置天数及命中原因。`html_url` 缺失时用已验证的仓库名和编号组成 PR 链接，其他可空字段显示「未知」。成功查询但周期计数均为零时显示「本周没有新开的 Issue 或 PR」，仍生成待跟进快照。如果两个行动筛选均为空，显示「当前没有符合条件的待跟进 PR」。加载、执行失败或结果被截断时让任务失败，并保留错误供重跑。
+
+## 查询与验证
+
+- [行动清单 SQL](follow-up.sql) 查询开放 PR。 [周活动 SQL](weekly-activity.sql) 按 UTC 半开区间统计新记录。AVA 连接配置的 `since` 设为周期开始前一秒，以读取全部开放记录及该时间之后更新的关闭记录。
+- [验证记录](VERIFICATION.md) 包含 Avernet 实测、GitHub 对账、空周期和时间边界验证。GitHub 选题登记可查看 [AVA #1131 留言](https://github.com/antvis/AVA/issues/1131#issuecomment-7405408965)。
+- AI 用于辅助拟定查询、编写生成脚本和 workflow、设计验收用例。结果由 AVA 实跑，再用 GitHub 原帖、REST 或 GraphQL 数据分别核对。仓库内测试覆盖统计周期边界、空周、PR 筛选和 Markdown 渲染。
