@@ -16,7 +16,7 @@ function node(tag, className, text) {
 function prLink(pr) {
   const link = node('a', 'pr-link');
   link.href = pr.url;
-  link.append(node('span', 'pr-number mono', '#' + pr.number), document.createTextNode(pr.title));
+  link.append(node('span', 'pr-number mono', '#' + pr.number), document.createTextNode(' ' + pr.title));
   return link;
 }
 
