@@ -13,7 +13,7 @@
 - `first_contributor_label` 可填目标仓库用于标识首次贡献者 PR 的标签。定时运行或手动沿用默认仓库时，可以设置仓库变量 `REPORT_FIRST_CONTRIBUTOR_LABEL`。手动切换仓库时，请按需填写该仓库自己的标签。
 - 勾选 `publish_dashboard` 会手动刷新公开页面上的两个示例仓库。公开页面使用最近一个完整自然周和当次采集的开放 PR 快照。任意仓库的报告都可单独生成至 Actions 产物。
 
-定时运行是每周一北京时间 09:17（UTC 01:17）。运行页面的 Summary 显示计数，Artifacts 中的 `weekly-pr-follow-up` 包含完整 `report.md`。 [Workflow](.github/workflows/weekly-report.yml)
+定时运行是每周一北京时间 09:30（UTC 01:30）。运行页面的 Summary 显示计数，Artifacts 中的 `weekly-pr-follow-up` 包含完整 `report.md`。 [Workflow](.github/workflows/weekly-report.yml)
 
 - [Avernet 周报](examples/avernet-2026-12-07.md) 展示 5 条优先跟进项和完整行动清单。 [成功运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47730045601)
 - [Raft Engine 周报](examples/raft-engine-2026-12-07.md) 以 `first_contributor_label=first-time-contributor` 实跑，展示首次贡献者、仍开放的草稿和同时命中两个条件的 PR。 [成功运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47730044185)
