@@ -75,3 +75,34 @@ test('paginates complete reviews and keeps an original link on partial failure',
   assert.equal((await collectPriorityReviews('owner/project', [], '', request)).size, 0);
   assert.equal(calls.length, count);
 });
+
+
+test('prioritizes confirmed conflicts and keeps review evidence independent', async () => {
+  const cases = {
+    17: { mergeable: false, mergeable_state: 'dirty' },
+    18: { mergeable: null, mergeable_state: 'unknown' },
+    19: { mergeable: true, mergeable_state: 'blocked' },
+    20: { mergeable: false, mergeable_state: 'dirty' },
+    21: { mergeable: false, mergeable_state: 'dirty', draft: true },
+  };
+  const request = async url => {
+    const number = Number(url.match(/\/pulls\/(\d+)/)?.[1]);
+    if (url.includes('/reviews')) {
+      return number === 20 ? new Response(null, { status: 503 }) : Response.json([review(401, 'APPROVED')]);
+    }
+    return Response.json(openPull({ number, ...cases[number] }));
+  };
+  const result = await collectPriorityReviews('owner/project', Object.keys(cases).map(number => ({ number: Number(number) })), '', request);
+  assert.equal(result.get(17).status, '已有人工批准');
+  assert.equal(result.get(17).blocker, '存在合并冲突');
+  assert.match(result.get(17).action, /先在原帖定位冲突/);
+  assert.deepEqual(result.get(17).evidence.map(item => item.url), [
+    base + '#pullrequestreview-401', 'https://api.github.com/repos/owner/project/pulls/17',
+  ]);
+  assert.equal(result.get(18).blocker, undefined);
+  assert.equal(result.get(19).blocker, undefined);
+  assert.equal(result.get(20).status, '审阅状态待核实');
+  assert.equal(result.get(20).blocker, '存在合并冲突');
+  assert.equal(result.get(21).status, '草稿待就绪');
+  assert.equal(result.get(21).blocker, undefined);
+});
