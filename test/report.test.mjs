@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { AVA } from '@antv/ava';
-import { parseRepository, renderReport, reportPeriod } from '../src/report.mjs';
+import { parseRepository, renderReport, reportPeriod, withFollowUpParameters } from '../src/report.mjs';
 
 test('ends the last completed week at midnight Monday in Beijing', () => {
   assert.deepEqual(reportPeriod(new Date('2026-11-29T15:59:59Z')), {
@@ -43,29 +43,64 @@ test('renders a zero-activity week with or without a backlog', () => {
   assert.doesNotMatch(withBacklog, /example\.com|当前没有符合条件/);
 });
 
+test('puts up to five actionable picks first and retains the complete list', () => {
+  const snapshotAt = new Date('2026-12-07T08:00:00Z');
+  const common = { title: 'Test', is_draft: false, idle_days: 20, stale_non_draft: true };
+  const followUps = [
+    { ...common, number: 1 }, { ...common, number: 2 },
+    { ...common, number: 3, first_time_contributor: true },
+    { ...common, number: 4 }, { ...common, number: 5 }, { ...common, number: 6 },
+    { ...common, number: 7, first_time_contributor: true, first_contributor_source: 'label', is_draft: true, stale_non_draft: false, idle_days: 1 },
+  ];
+  const { markdown, summary } = renderReport({
+    repository: 'owner/project', snapshotAt, period: reportPeriod(snapshotAt),
+    activity: { new_issues: 0, new_prs: 1 }, followUps, firstContributorLabel: 'first-time-contributor',
+  });
+  const priority = summary.split('## 优先跟进')[1].split('## 本周动态')[0];
+  assert.deepEqual([...priority.matchAll(/\[#(\d+)\]/g)].map(match => Number(match[1])), [3, 7, 1, 2, 4]);
+  assert.match(priority, /首次贡献者、长期未更新.*明确的下一步/);
+  assert.match(priority, /首次贡献者（仓库标签 first-time-contributor）/);
+  assert.match(priority, /草稿转为可评审状态/);
+  assert.match(priority, /确认下一步和跟进人/);
+  assert.match(summary, /去重后 \*\*7\*\* 个/);
+  assert.equal([...markdown.matchAll(/^\| \[#\d+\]/gm)].length, 7);
+  assert.doesNotMatch(summary, /\| PR \|/);
+});
+
 test('executes both report SQL files in AVA at the time and state boundaries', async () => {
   const ava = new AVA({ llm: { model: 'unused' }, engine: { type: 'duckdb' } });
   try {
     await ava.source({ type: 'json', options: { data: [{ fixture: true }] } });
-    const fixture = `WITH pr_fixture(number, state, is_draft, author_association, author_is_bot, updated_at) AS (
-      VALUES (1, 'open', false, 'NONE', false, TIMESTAMP '2026-11-20 08:00:00'),
-             (2, 'open', false, 'NONE', false, TIMESTAMP '2026-11-20 08:00:01'),
-             (3, 'open', true, 'NONE', false, TIMESTAMP '2026-11-20 08:00:00'),
-             (4, 'open', false, 'FIRST_TIME_CONTRIBUTOR', false, TIMESTAMP '2026-11-20 08:00:00'),
-             (5, 'closed', false, 'FIRST_TIME_CONTRIBUTOR', false, TIMESTAMP '2026-11-20 08:00:00'),
-             (6, 'open', true, 'FIRST_TIMER', false, TIMESTAMP '2026-11-21 08:00:00'),
-             (7, 'open', true, 'FIRST_TIMER', true, TIMESTAMP '2026-11-21 08:00:00'),
-             (8, 'open', NULL, 'NONE', NULL, TIMESTAMP '2026-11-20 08:00:00')
+    const fixture = `WITH pr_fixture(number, state, is_draft, author_association, author_is_bot, updated_at, labels) AS (
+      VALUES (1, 'open', false, 'NONE', false, TIMESTAMP '2026-11-20 08:00:00', []),
+             (2, 'open', false, 'NONE', false, TIMESTAMP '2026-11-20 08:00:01', []),
+             (3, 'open', true, 'NONE', false, TIMESTAMP '2026-11-20 08:00:00', []),
+             (4, 'open', false, 'FIRST_TIME_CONTRIBUTOR', false, TIMESTAMP '2026-11-20 08:00:00', []),
+             (5, 'closed', false, 'FIRST_TIME_CONTRIBUTOR', false, TIMESTAMP '2026-11-20 08:00:00', []),
+             (6, 'open', true, 'FIRST_TIMER', false, TIMESTAMP '2026-11-21 08:00:00', NULL),
+             (7, 'open', true, 'FIRST_TIMER', true, TIMESTAMP '2026-11-21 08:00:00', []),
+             (8, 'open', NULL, 'NONE', NULL, TIMESTAMP '2026-11-20 08:00:00', []),
+             (9, 'open', false, 'NONE', false, TIMESTAMP '2026-12-03 08:00:00', ['FIRST-TIME-CONTRIBUTOR']),
+             (10, 'open', false, 'NONE', true, TIMESTAMP '2026-12-03 08:00:00', ['first-time-contributor']),
+             (11, 'open', false, 'NONE', false, TIMESTAMP '2026-12-03 08:00:00', ['maybe-first-time-contributor']),
+             (12, 'closed', false, 'NONE', false, TIMESTAMP '2026-12-03 08:00:00', ['first-time-contributor'])
     ), pull_requests AS (
       SELECT *, NULL AS title, NULL AS html_url, NULL AS author, TIMESTAMP '2026-11-02' AS created_at FROM pr_fixture
     ), `;
     const followUp = readFileSync(new URL('../follow-up.sql', import.meta.url), 'utf8')
-      .replace('WITH report_time', `${fixture}report_time`)
-      .replace('{{SNAPSHOT_UTC}}', '2026-12-04 08:00:00');
-    const result = await ava.query(followUp);
+      .replace('WITH report_time', `${fixture}report_time`);
+    const snapshotAt = new Date('2026-12-04T08:00:00Z');
+    const result = await ava.query(withFollowUpParameters(followUp, snapshotAt));
     assert.deepEqual(result.data.map(row => [row.number, row.stale_non_draft, row.first_time_contributor, row.idle_days]), [
       [1, true, false, 14], [4, true, true, 14], [6, false, true, 13],
     ]);
+    const withLabel = await ava.query(withFollowUpParameters(followUp, snapshotAt, 'first-time-contributor'));
+    assert.deepEqual(withLabel.data.map(row => [row.number, row.first_contributor_source]), [
+      [1, null], [4, 'association'], [6, 'association'], [9, 'label'],
+    ]);
+    const quotedLabel = "reviewer's first PR $&";
+    const escaped = withFollowUpParameters("SELECT '{{FIRST_CONTRIBUTOR_LABEL}}' AS label", snapshotAt, quotedLabel);
+    assert.deepEqual((await ava.query(escaped)).data, [{ label: quotedLabel }]);
 
     const weekFixture = `WITH issues(created_at) AS (
       VALUES (TIMESTAMP '2026-11-22 15:59:59'), (TIMESTAMP '2026-11-22 16:00:00'), (TIMESTAMP '2026-11-29 16:00:00')

@@ -13,6 +13,10 @@ on:
         description: 'Optional reporting week end (Monday in Beijing, YYYY-MM-DD).'
         type: string
         required: false
+      first_contributor_label:
+        description: 'Optional label this repository uses for first-time contributors.'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -37,6 +41,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           REPORT_REPOSITORY: ${{ inputs.repository || vars.REPORT_REPOSITORY || 'inclusionAI/Avernet' }}
           REPORT_WEEK_END: ${{ inputs.week_end || '' }}
+          REPORT_FIRST_CONTRIBUTOR_LABEL: ${{ inputs.first_contributor_label || (!inputs.repository && vars.REPORT_FIRST_CONTRIBUTOR_LABEL) || '' }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: weekly-pr-follow-up

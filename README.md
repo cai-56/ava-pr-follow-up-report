@@ -4,7 +4,11 @@
 
 ## 运行周报
 
-在 GitHub 的 **Actions → Weekly PR follow-up report → Run workflow** 手动运行。`repository` 可填写任意公开的 `owner/name`。留空时使用仓库变量 `REPORT_REPOSITORY`，默认 `inclusionAI/Avernet`。`week_end` 可选，填北京时间的周一日期 `YYYY-MM-DD` 以复跑该周；留空时使用最近已结束的完整自然周。
+在 GitHub 的 **Actions → Weekly PR follow-up report → Run workflow** 手动运行。
+
+- `repository` 填公开的 `owner/name`。留空时使用仓库变量 `REPORT_REPOSITORY`，默认 `inclusionAI/Avernet`。
+- `week_end` 填北京时间的周一日期 `YYYY-MM-DD` 以复跑该周。留空时使用最近已结束的完整自然周。
+- `first_contributor_label` 可填目标仓库用于标识首次贡献者 PR 的标签。定时运行或手动沿用默认仓库时，可以设置仓库变量 `REPORT_FIRST_CONTRIBUTOR_LABEL`。手动切换仓库时，请按需填写该仓库自己的标签。
 
 定时运行是每周一北京时间 09:17（UTC 01:17）。运行页面的 Summary 显示计数，Artifacts 中的 `weekly-pr-follow-up` 包含完整 `report.md`。 [Workflow](.github/workflows/weekly-report.yml)
 
@@ -30,9 +34,9 @@ npm run report
 | 指标 | SQL 口径 | 建议动作 |
 | --- | --- | --- |
 | 长期未更新 | `state = 'open'`、`is_draft IS FALSE`、距离最后更新至少 14 天（含） | 回看更新记录，补充下一步或请相关人员跟进 |
-| 首次贡献者 | 开放 PR 中，`author_association` 为 `FIRST_TIME_CONTRIBUTOR` 或 `FIRST_TIMER`，且 `author_is_bot IS FALSE`。包含草稿并显示其状态 | 给出首次反馈或说明下一步 |
+| 首次贡献者 | 开放 PR 中，`author_is_bot IS FALSE`，且 GitHub 作者关系为 `FIRST_TIME_CONTRIBUTOR` 或 `FIRST_TIMER`，或 PR 带有已配置的仓库标签。包含草稿并显示其状态 | 回看讨论，确认贡献者是否得到明确的下一步 |
 
-首次贡献沿用 GitHub 的作者关系标签，`NONE` 和未知关系不纳入。最后更新时间取 `updated_at`，可用于安排回看。记录同时满足两项时保留一行并显示两个命中原因。先列长期未更新项，再按更新时间由早到晚、PR 编号升序排列。
+周报顶部最多列 5 条，先列首次贡献者的开放 PR，再从长期未更新的 PR 中补齐。各组沿用完整清单顺序，并为每条记录标出建议动作。完整清单先列长期未更新项，再按更新时间由早到晚、PR 编号升序排列。记录同时满足两项时保留一行并显示两个命中原因。通过仓库标签命中时，报告会注明标签名。仅有作者关系 `NONE` 或未知关系的 PR 需要具备已配置的标签才能命中首次贡献者条件。
 
 报告头包含仓库名、统计周期、采集时间及新建 Issue／PR 数。清单输出 PR 编号和标题、GitHub 原帖链接、作者、作者关系、草稿状态、创建时间、最后更新时间、完整静置天数及命中原因。`html_url` 缺失时用已验证的仓库名和编号组成 PR 链接，其他可空字段显示「未知」。成功查询但周期计数均为零时显示「本周没有新开的 Issue 或 PR」，仍生成待跟进快照。如果两个行动筛选均为空，显示「当前没有符合条件的待跟进 PR」。加载、执行失败或结果被截断时让任务失败，并保留错误供重跑。
 
