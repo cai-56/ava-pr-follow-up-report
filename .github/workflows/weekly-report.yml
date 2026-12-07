@@ -5,6 +5,8 @@ on:
     - cron: '30 1 * * 1'
     # Temporary scheduled acceptance run on 2026-12-07.
     - cron: '29 6 7 12 *'
+    # Backup scheduled acceptance run on 2026-12-08.
+    - cron: '25 1 8 12 *'
   workflow_dispatch:
     inputs:
       repository:
