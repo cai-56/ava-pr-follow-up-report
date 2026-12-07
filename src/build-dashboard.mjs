@@ -27,6 +27,7 @@ const reports = await Promise.all(targets.map(async target => {
 
 await mkdir('output/pages/reports', { recursive: true });
 await cp(new URL('../site', import.meta.url), 'output/pages', { recursive: true });
+await cp(new URL('../examples/empty-week-2026-11-30.md', import.meta.url), 'output/pages/reports/empty-week.md');
 await Promise.all(reports.map(({ target, markdown }) =>
   writeFile(`output/pages/reports/${target.id}.md`, markdown, 'utf8')
 ));

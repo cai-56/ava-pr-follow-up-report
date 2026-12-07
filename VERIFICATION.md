@@ -35,10 +35,10 @@
 ## 首次 GitHub Actions 交付
 
 - 以 Avernet 手动运行成功，周期为北京时间 2026 年 11 月 23 日 00:00 至 11 月 30 日 00:00。首期周报显示新建 Issue 22 个、新建 PR 251 个，和上述 GitHub 搜索核对一致。16:36:28 的快照显示长期未更新且非草稿的 PR 176 个，首次贡献者开放 PR 0 个。仓库中的样例来自本次运行产物。 [成功运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47298927493) · [首期周报](examples/avernet-2026-11-30.md)
-- 用同一 workflow 手动切换到 `cai-56/ava-pr-follow-up-report`，用同一周区间验证空周。三项测试通过，运行成功并上传 Markdown，行动清单 0 条。 [换库与空周运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47299081461)
+- 用同一 workflow 手动切换到 `cai-56/ava-pr-follow-up-report`，设置 `week_end=2026-11-30`。运行成功并生成完整 Markdown，两个周活动计数均为 0，行动清单为 0 条。GitHub 搜索在相同的截止窗口内返回 0 个新 Issue 和 0 个新 PR，均标记为完整结果。 [原始 Markdown](examples/empty-week-2026-11-30.md) · [换库与空周运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47299081461) · [GitHub Issue 对照](https://github.com/cai-56/ava-pr-follow-up-report/issues?q=is%3Aissue+created%3A2026-11-22T16%3A00%3A00Z..2026-11-29T15%3A59%3A59Z) · [GitHub PR 对照](https://github.com/cai-56/ava-pr-follow-up-report/pulls?q=is%3Apr+created%3A2026-11-22T16%3A00%3A00Z..2026-11-29T15%3A59%3A59Z)
 
 ## 12 月 7 日优先跟进与首次贡献者验证
 
-- Avernet 在北京时间 11 月 30 日至 12 月 7 日的周期内统计到 9 个新 Issue 和 294 个新 PR。开放 PR 快照的首屏列出 5 条带原帖和建议动作的 PR，完整表格保留 177 条。 [运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47730045601) · [周报](examples/avernet-2026-12-07.md)
+- Avernet 在北京时间 11 月 30 日至 12 月 7 日的周期内统计到 9 个新 Issue 和 294 个新 PR。GitHub 搜索 API 按相同时间窗口返回 9 和 294，均标记为完整结果。开放 PR 快照的首屏列出 5 条带原帖和建议动作的 PR，完整表格保留 177 条。 [运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47730045601) · [周报](examples/avernet-2026-12-07.md) · [GitHub Issue 对照](https://github.com/inclusionAI/Avernet/issues?q=is%3Aissue+created%3A2026-11-29T16%3A00%3A00Z..2026-12-06T15%3A59%3A59Z) · [GitHub PR 对照](https://github.com/inclusionAI/Avernet/pulls?q=is%3Apr+created%3A2026-11-29T16%3A00%3A00Z..2026-12-06T15%3A59%3A59Z)
 - Raft Engine 以同一周为统计周期，设置 `first_contributor_label=first-time-contributor`。AVA 找到 4 个开放 PR 命中该标签，分别是 #397、#408、#389、#417。GitHub 搜索 API 在开放 PR 中返回相同的 4 个编号，均为普通用户，作者关系字段均为 `NONE`。其中 #417 也由 GitHub 搜索确认是该作者在仓库中唯一可见的 PR。 [运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47730044185) · [周报](examples/raft-engine-2026-12-07.md) · [仓库标签](https://github.com/tikv/raft-engine/labels/first-time-contributor) · [PR #417](https://github.com/tikv/raft-engine/pull/417)
 - 两份公开样例来自对应运行的原始 Markdown 产物，下载时核对了 Actions 提供的 SHA-256。测试覆盖优先项排序、5 条上限、完整表格保留、标签精确匹配和机器人排除。
