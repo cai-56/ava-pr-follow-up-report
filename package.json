@@ -8,6 +8,7 @@
   },
   "scripts": {
     "report": "node src/generate-report.mjs",
+    "dashboard": "node src/build-dashboard.mjs",
     "test": "node --test"
   },
   "dependencies": {

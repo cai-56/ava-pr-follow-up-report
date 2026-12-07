@@ -2,6 +2,8 @@
 
 面向开源维护者的 [AVA #1131](https://github.com/antvis/AVA/issues/1131) 周报项目。以 `inclusionAI/Avernet` 为默认样例，查询最近一周的新建 Issue 和 PR，并列出仍应跟进的开放 PR。行动清单的每条记录均附 GitHub 原帖链接。
 
+[打开公开周报](https://cai-56.github.io/ava-pr-follow-up-report/) 可在 Avernet 和 Raft Engine 两个公开仓库之间切换，查看前 5 条优先事项，或按跟进原因、PR 编号、标题和作者检索完整清单。页面显示采集时间，数据来自最近一次成功发布的 AVA 查询快照。
+
 ## 运行周报
 
 在 GitHub 的 **Actions → Weekly PR follow-up report → Run workflow** 手动运行。
@@ -9,6 +11,7 @@
 - `repository` 填公开的 `owner/name`。留空时使用仓库变量 `REPORT_REPOSITORY`，默认 `inclusionAI/Avernet`。
 - `week_end` 填北京时间的周一日期 `YYYY-MM-DD` 以复跑该周。留空时使用最近已结束的完整自然周。
 - `first_contributor_label` 可填目标仓库用于标识首次贡献者 PR 的标签。定时运行或手动沿用默认仓库时，可以设置仓库变量 `REPORT_FIRST_CONTRIBUTOR_LABEL`。手动切换仓库时，请按需填写该仓库自己的标签。
+- 勾选 `publish_dashboard` 会手动刷新公开页面上的两个示例仓库。公开页面使用最近一个完整自然周和当次采集的开放 PR 快照。任意仓库的报告都可单独生成至 Actions 产物。
 
 定时运行是每周一北京时间 09:17（UTC 01:17）。运行页面的 Summary 显示计数，Artifacts 中的 `weekly-pr-follow-up` 包含完整 `report.md`。 [Workflow](.github/workflows/weekly-report.yml)
 

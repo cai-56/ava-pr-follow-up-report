@@ -34,7 +34,7 @@ export function withFollowUpParameters(sql, snapshotAt, firstContributorLabel = 
     .replaceAll('{{FIRST_CONTRIBUTOR_LABEL}}', () => firstContributorLabel.replaceAll("'", "''"));
 }
 
-function beijingTime(date) {
+export function beijingTime(date) {
   return sqlTime(new Date(date.getTime() + beijingOffset));
 }
 
@@ -48,13 +48,12 @@ function markdownCell(value) {
     .replace(/[\\`*_{}\[\]~|]/g, '\\$&') || '未知';
 }
 
-function pullRequestLink(repository, pr) {
+function pullRequestUrl(repository, pr) {
   if (!Number.isSafeInteger(pr.number) || pr.number < 1) {
     throw new Error('AVA returned an invalid pull request number.');
   }
   const href = `https://github.com/${repository}/pull/${pr.number}`;
-  const originalLink = pr.html_url?.toLowerCase() === href.toLowerCase() ? pr.html_url : href;
-  return `[#${pr.number}](${originalLink})`;
+  return pr.html_url?.toLowerCase() === href.toLowerCase() ? pr.html_url : href;
 }
 
 function reasonsFor(pr, firstContributorLabel) {
@@ -68,19 +67,20 @@ function reasonsFor(pr, firstContributorLabel) {
   return reasons.join('、');
 }
 
+function suggestedAction(pr) {
+  if (!pr.first_time_contributor) return '回看最新讨论，确认下一步和跟进人。';
+  return pr.is_draft
+    ? '欢迎贡献者，确认草稿转为可评审状态还需要哪些帮助。'
+    : '回看讨论，确认贡献者是否已收到明确的下一步。';
+}
+
 function renderPriority(repository, pr, firstContributorLabel) {
-  let action = '回看最新讨论，确认下一步和跟进人。';
-  if (pr.first_time_contributor) {
-    action = pr.is_draft
-      ? '欢迎贡献者，确认草稿转为可评审状态还需要哪些帮助。'
-      : '回看讨论，确认贡献者是否已收到明确的下一步。';
-  }
-  return `- ${pullRequestLink(repository, pr)} ${markdownCell(pr.title)} — **${reasonsFor(pr, firstContributorLabel)}**，静置 ${pr.idle_days} 天。${action}`;
+  return `- [#${pr.number}](${pullRequestUrl(repository, pr)}) ${markdownCell(pr.title)} — **${reasonsFor(pr, firstContributorLabel)}**，静置 ${pr.idle_days} 天。${suggestedAction(pr)}`;
 }
 
 function renderRow(repository, pr, firstContributorLabel) {
   const draft = { true: '是', false: '否' }[pr.is_draft] ?? '未知';
-  return `| ${pullRequestLink(repository, pr)} | ${markdownCell(pr.title)} | ${markdownCell(pr.author)} | ${markdownCell(pr.author_association)} | ${draft} | ${markdownCell(pr.created_at)} | ${markdownCell(pr.updated_at)} | ${pr.idle_days} | ${reasonsFor(pr, firstContributorLabel)} |`;
+  return `| [#${pr.number}](${pullRequestUrl(repository, pr)}) | ${markdownCell(pr.title)} | ${markdownCell(pr.author)} | ${markdownCell(pr.author_association)} | ${draft} | ${markdownCell(pr.created_at)} | ${markdownCell(pr.updated_at)} | ${pr.idle_days} | ${reasonsFor(pr, firstContributorLabel)} |`;
 }
 
 export function renderReport({ repository, period, snapshotAt, activity, followUps, firstContributorLabel = '' }) {
@@ -115,5 +115,27 @@ export function renderReport({ repository, period, snapshotAt, activity, followU
     '| --- | --- | --- | --- | --- | --- | --- | ---: | --- |',
     ...followUps.map(pr => renderRow(repository, pr, firstContributorLabel)),
   ] : [];
-  return { markdown: [...summary, ...details, ''].join('\n'), summary: [...summary, ''].join('\n') };
+  const data = {
+    repository,
+    periodStart: beijingTime(period.start),
+    periodEnd: beijingTime(period.end),
+    snapshotAt: beijingTime(snapshotAt),
+    firstContributorLabel,
+    counts: { issues: activity.new_issues, prs: activity.new_prs, overdue, newcomers: newcomers.length },
+    priority: priorityItems.map(pr => pr.number),
+    rows: followUps.map(pr => ({
+      number: pr.number,
+      url: pullRequestUrl(repository, pr),
+      title: pr.title ?? '标题未知',
+      author: pr.author ?? null,
+      isDraft: pr.is_draft ?? null,
+      updatedAt: pr.updated_at,
+      idleDays: pr.idle_days,
+      overdue: Boolean(pr.stale_non_draft),
+      newcomer: Boolean(pr.first_time_contributor),
+      newcomerSource: pr.first_contributor_source ?? null,
+      action: suggestedAction(pr),
+    })),
+  };
+  return { markdown: [...summary, ...details, ''].join('\n'), summary: [...summary, ''].join('\n'), data };
 }
