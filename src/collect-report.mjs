@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { AVA } from '@antv/ava';
-import { renderReport, withFollowUpParameters, withWeekParameters } from './report.mjs';
+import { collectPriorityReviews } from './review-status.mjs';
+import { renderReport, selectPriority, withFollowUpParameters, withWeekParameters } from './report.mjs';
 
 export async function collectReport({ repository, period, firstContributorLabel = '' }) {
   const token = process.env.GH_TOKEN?.trim() || process.env.GITHUB_TOKEN?.trim();
@@ -36,7 +37,12 @@ export async function collectReport({ repository, period, firstContributorLabel 
     if (activity.truncated || followUps.truncated || activity.data.length !== 1) {
       throw new Error('AVA did not return complete report results.');
     }
-    return renderReport({ repository, period, snapshotAt, activity: activity.data[0], followUps: followUps.data, firstContributorLabel });
+    const priorityItems = selectPriority(followUps.data);
+    const reviews = await collectPriorityReviews(repository, priorityItems, token);
+    return renderReport({
+      repository, period, snapshotAt, activity: activity.data[0], followUps: followUps.data,
+      firstContributorLabel, priorityItems, reviews,
+    });
   } finally {
     await ava.dispose();
   }
