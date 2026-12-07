@@ -4,6 +4,12 @@
 
 [打开公开周报](https://cai-56.github.io/ava-pr-follow-up-report/) 可在 Avernet 和 Raft Engine 两个公开仓库之间切换，查看前 5 条优先事项，或按跟进原因、PR 编号、标题和作者检索完整清单。页面显示采集时间，数据来自最近一次成功发布的 AVA 查询快照。
 
+## 快速验收
+
+- [Avernet 周报](examples/avernet-2026-12-07.md) 展示实际运行结果。北京时间 11 月 30 日至 12 月 7 日新增 9 个 Issue 和 294 个 PR，可分别打开 [GitHub Issue 查询](https://github.com/inclusionAI/Avernet/issues?q=is%3Aissue+created%3A2026-11-29T16%3A00%3A00Z..2026-12-06T15%3A59%3A59Z) 和 [GitHub PR 查询](https://github.com/inclusionAI/Avernet/pulls?q=is%3Apr+created%3A2026-11-29T16%3A00%3A00Z..2026-12-06T15%3A59%3A59Z) 核对。 [成功运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47730045601)
+- [Raft Engine 周报](examples/raft-engine-2026-12-07.md) 用 `first_contributor_label=first-time-contributor` 实跑，可查看首次贡献者、草稿和同时命中两个条件的 PR。 [在线体验](https://cai-56.github.io/ava-pr-follow-up-report/?repo=raft-engine) · [成功运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47730044185)
+- [空周 Markdown](examples/empty-week-2026-11-30.md) 保留原始 Actions 产物。用 `repository=cai-56/ava-pr-follow-up-report`、`week_end=2026-11-30` 可重跑这个历史周期。 [换库与空周运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47299081461)
+
 ## 运行周报
 
 在 GitHub 的 **Actions → Weekly PR follow-up report → Run workflow** 手动运行。
@@ -15,9 +21,7 @@
 
 定时运行是每周一北京时间 09:30（UTC 01:30）。运行页面的 Summary 显示计数，Artifacts 中的 `weekly-pr-follow-up` 包含完整 `report.md`。 [Workflow](.github/workflows/weekly-report.yml)
 
-- [Avernet 周报](examples/avernet-2026-12-07.md) 展示 5 条优先跟进项和完整行动清单。 [成功运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47730045601)
-- [Raft Engine 周报](examples/raft-engine-2026-12-07.md) 以 `first_contributor_label=first-time-contributor` 实跑，展示首次贡献者、仍开放的草稿和同时命中两个条件的 PR。 [成功运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47730044185)
-- [Avernet 首期周报](examples/avernet-2026-11-30.md)和[换库与空周验证](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47299081461)保留了首轮交付记录。
+首轮验证见[Avernet 首期周报](examples/avernet-2026-11-30.md)。
 
 本地需要 Node.js 22.13 或更高版本。安装依赖后运行 `npm test` 和 `npm run report`，周报写入 `output/report.md`。
 
