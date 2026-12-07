@@ -41,7 +41,11 @@ function priorityRow(pr) {
   const item = node('li', pr.newcomer ? 'priority-row newcomer' : 'priority-row');
   const body = node('div', 'priority-body');
   body.append(prLink(pr));
-  if (pr.review) body.append(node('p', 'review-state', pr.review.status));
+  if (pr.review) {
+    const state = node('p', 'review-state', pr.review.status);
+    if (pr.review.blocker) state.append(document.createTextNode(' · ' + pr.review.blocker));
+    body.append(state);
+  }
   body.append(node('p', 'action', pr.action));
   if (pr.review) {
     const evidence = node('div', 'review-evidence');

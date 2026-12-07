@@ -10,6 +10,22 @@ function guidance(status, action, ...evidence) {
   return { status, action, evidence };
 }
 
+function unavailableReview(base) {
+  return guidance('审阅状态待核实', '打开原帖确认最新审阅状态。', source('PR 原帖', base));
+}
+
+function withConfirmedConflict(review, pull, api) {
+  if (pull.state !== 'open' || pull.draft || pull.mergeable !== false || pull.mergeable_state !== 'dirty') {
+    return review;
+  }
+  return {
+    ...review,
+    blocker: '存在合并冲突',
+    action: '先在原帖定位冲突并同步目标分支，处理完再按审阅状态跟进。',
+    evidence: [...review.evidence, source('GitHub 合并状态', api)],
+  };
+}
+
 function reviewSource(base, review, label) {
   const url = Number.isSafeInteger(review.id) && review.id > 0
     ? `${base}#pullrequestreview-${review.id}`
@@ -38,6 +54,8 @@ export function evaluateReviewState(base, pull, reviews) {
   if (pull.draft) {
     return guidance('草稿待就绪', '确认作者需要哪些帮助才能转为可评审。', original);
   }
+
+  if (reviews === null) return unavailableReview(base);
 
   const requested = pendingReviewText(pull);
   const requestSource = source('原帖审阅请求', base);
@@ -116,18 +134,25 @@ export async function collectPriorityReviews(repository, priority, token, reques
     const base = `https://github.com/${repository}/pull/${number}`;
     const api = `https://api.github.com/repos/${repository}/pulls/${number}`;
     try {
-      const [{ payload: pull }, reviews] = await Promise.all([
+      const [details, reviewLog] = await Promise.allSettled([
         readGitHub(api, headers, request),
         readReviews(api, headers, request),
       ]);
+      if (details.status === 'rejected') throw details.reason;
+      const { payload: pull } = details.value;
       if (pull?.number !== number || !['open', 'closed'].includes(pull.state) || !pull.head?.sha
         || !Array.isArray(pull.requested_reviewers) || !Array.isArray(pull.requested_teams)) {
         throw new Error('GitHub 返回了不完整的 PR 信息');
       }
-      return [number, evaluateReviewState(base, pull, reviews)];
+      if (reviewLog.status === 'rejected') {
+        console.warn(`无法读取 ${repository}#${number} 的审阅记录。 ${reviewLog.reason.message}`);
+      }
+      const reviews = reviewLog.status === 'fulfilled' ? reviewLog.value : null;
+      const review = evaluateReviewState(base, pull, reviews);
+      return [number, withConfirmedConflict(review, pull, api)];
     } catch (error) {
       console.warn(`无法补充 ${repository}#${number} 的审阅状态。 ${error.message}`);
-      return [number, guidance('审阅状态待核实', '打开原帖确认最新审阅状态。', source('PR 原帖', base))];
+      return [number, unavailableReview(base)];
     }
   }));
   return new Map(entries);

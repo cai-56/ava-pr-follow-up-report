@@ -71,3 +71,9 @@
 | Raft Engine [#397](https://github.com/tikv/raft-engine/pull/397) | 无待审阅请求，正式评审评论来自 [CodeRabbit 机器人](https://github.com/tikv/raft-engine/pull/397#pullrequestreview-4215732697)。 | 未见正式人工审阅。先核对讨论及检查结果。 |
 
 十条公开样例的证据和判定逐项一致。修改请求、旧提交审批、撤销、草稿、合入与接口失败另由回归测试覆盖。 [判定与接口测试](test/review-status.test.mjs)
+
+## 合并冲突优先于继续审阅
+
+2026 年 12 月 7 日核对 Raft Engine 优先清单。GitHub PR 详情在 #351、#318、#284 上给出 mergeable=false 和 mergeable_state=dirty。三条仍保留「未见正式人工审阅」的记录，并指出应先处理合并冲突，再确认审阅安排。 [#351 合并状态](https://api.github.com/repos/tikv/raft-engine/pulls/351) · [#318 合并状态](https://api.github.com/repos/tikv/raft-engine/pulls/318) · [#284 合并状态](https://api.github.com/repos/tikv/raft-engine/pulls/284)
+
+#417 的 mergeable=true，当前有人工批准和待审阅请求。#397 的 mergeable=true，原帖仍开放。两条保持各自的审阅建议。Avernet 当次返回 mergeable=null 的条目继续显示审阅建议，GitHub 的合并状态稍后才会算出。测试覆盖三类响应，以及审阅接口失败时仍保留已确认的冲突。 [#417 审批](https://github.com/tikv/raft-engine/pull/417#pullrequestreview-6202473922) · [#397 合并状态](https://api.github.com/repos/tikv/raft-engine/pulls/397) · [GitHub 合并状态说明](https://docs.github.com/en/rest/pulls/pulls#get-a-pull-request)

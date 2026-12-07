@@ -99,7 +99,8 @@ function renderPriority(repository, pr, firstContributorLabel, review) {
   const line = `- [#${pr.number}](${pullRequestUrl(repository, pr)}) ${markdownCell(pr.title)} — **${reasonsFor(pr, firstContributorLabel)}**，静置 ${pr.idle_days} 天。`;
   if (!review) return line + suggestedAction(pr);
   const evidence = review.evidence.map(link => `[${link.label}](${link.url})`).join(' · ');
-  return `${line} **${review.status}**。${markdownCell(review.action)} ${evidence}`;
+  const blocker = review.blocker ? ` **${review.blocker}**。` : '';
+  return `${line} **${review.status}**。${blocker}${markdownCell(review.action)} ${evidence}`;
 }
 
 function renderRow(repository, pr, firstContributorLabel) {
