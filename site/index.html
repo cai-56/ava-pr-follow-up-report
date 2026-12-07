@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="由 AVA 生成的开源仓库 PR 跟进周报">
+  <title>待跟进 PR 周报 · AVA</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="dashboard.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到周报</a>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="brand" href="./" aria-label="AVA 周报首页"><span class="brand-mark" aria-hidden="true">A</span>AVA 周报</a>
+      <a class="utility" href="https://github.com/cai-56/ava-pr-follow-up-report">项目源码 <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main id="main" class="shell">
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title">待跟进 PR 周报</h1>
+      <p class="intro-note">每次查看一个公开仓库。每周一 09:17（北京时间）计划更新，也可通过 Actions 手动生成。</p>
+      <div id="repositories" class="segmented repo-switch" role="group" aria-label="选择公开仓库" hidden></div>
+    </section>
+    <p id="load-status" class="notice" role="status">正在读取最近发布的周报…</p>
+    <noscript><p class="notice">启用 JavaScript 可切换仓库与筛选。<a href="reports/avernet.md">查看 Avernet Markdown 周报</a>。</p></noscript>
+    <div id="report" hidden>
+      <section class="snapshot" aria-label="数据范围和采集时间">
+        <div class="snapshot-title">
+          <span class="snapshot-label">当前仓库</span>
+          <a id="source-repo" class="mono" href="https://github.com/">GitHub</a>
+        </div>
+        <dl class="metadata">
+          <div><dt>统计周期（北京时间）</dt><dd id="period"></dd></div>
+          <div><dt>快照采集时间（北京时间）</dt><dd id="snapshot"></dd></div>
+        </dl>
+        <div class="report-links">
+          <a id="run-link" class="utility" href="https://github.com/cai-56/ava-pr-follow-up-report/actions">运行记录 <span aria-hidden="true">↗</span></a>
+          <a id="markdown-link" class="utility" href="reports/avernet.md" download>下载 Markdown <span aria-hidden="true">↓</span></a>
+        </div>
+      </section>
+
+      <dl class="metrics" aria-label="本期指标">
+        <div class="metric warning"><dt>长期未更新</dt><dd id="count-overdue">–</dd></div>
+        <div class="metric teal"><dt>首次贡献者 PR</dt><dd id="count-newcomers">–</dd></div>
+        <div class="metric"><dt>新建 Issue</dt><dd id="count-issues">–</dd></div>
+        <div class="metric"><dt>新建 PR</dt><dd id="count-prs">–</dd></div>
+      </dl>
+
+      <section class="section" aria-labelledby="priority-heading">
+        <div class="section-title"><h2 id="priority-heading">优先跟进</h2><a class="utility" href="#all-prs">查看完整清单 <span aria-hidden="true">↓</span></a></div>
+        <ul id="priority" class="priority-list"></ul>
+        <p id="priority-empty" class="notice" hidden>当前没有符合条件的待跟进 PR。</p>
+      </section>
+
+      <section id="all-prs" class="section" aria-labelledby="all-heading">
+        <div class="section-title"><h2 id="all-heading">完整清单</h2><span id="visible-count" class="small mono" role="status"></span></div>
+        <div class="toolbar">
+          <div class="segmented filters" role="group" aria-label="筛选跟进原因">
+            <button type="button" data-filter="all" aria-pressed="true">全部</button>
+            <button type="button" data-filter="newcomer" aria-pressed="false">首次贡献者</button>
+            <button type="button" data-filter="overdue" aria-pressed="false">长期未更新</button>
+          </div>
+          <label class="search-control">
+            <span class="sr-only">搜索 PR 编号、标题或作者</span>
+            <input id="search" type="search" placeholder="搜索编号、标题或作者" autocomplete="off">
+          </label>
+        </div>
+        <div class="list-sheet">
+          <div class="table-head" aria-hidden="true"><span>Pull request</span><span>跟进原因</span><span>静置时间</span></div>
+          <ul id="rows" class="complete-list"></ul>
+          <p id="list-empty" class="notice" hidden>没有符合当前条件的 PR。</p>
+        </div>
+        <button id="more" class="more" type="button" hidden>显示更多</button>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

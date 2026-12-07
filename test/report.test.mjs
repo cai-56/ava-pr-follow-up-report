@@ -52,7 +52,7 @@ test('puts up to five actionable picks first and retains the complete list', () 
     { ...common, number: 4 }, { ...common, number: 5 }, { ...common, number: 6 },
     { ...common, number: 7, first_time_contributor: true, first_contributor_source: 'label', is_draft: true, stale_non_draft: false, idle_days: 1 },
   ];
-  const { markdown, summary } = renderReport({
+  const { markdown, summary, data } = renderReport({
     repository: 'owner/project', snapshotAt, period: reportPeriod(snapshotAt),
     activity: { new_issues: 0, new_prs: 1 }, followUps, firstContributorLabel: 'first-time-contributor',
   });
@@ -65,6 +65,14 @@ test('puts up to five actionable picks first and retains the complete list', () 
   assert.match(summary, /去重后 \*\*7\*\* 个/);
   assert.equal([...markdown.matchAll(/^\| \[#\d+\]/gm)].length, 7);
   assert.doesNotMatch(summary, /\| PR \|/);
+  assert.equal(data.repository, 'owner/project');
+  assert.equal(data.snapshotAt, '2026-12-07 16:00:00');
+  assert.deepEqual(data.counts, { issues: 0, prs: 1, overdue: 6, newcomers: 2 });
+  assert.deepEqual(data.priority, [3, 7, 1, 2, 4]);
+  assert.equal(data.rows.length, 7);
+  assert.equal(data.rows[6].url, 'https://github.com/owner/project/pull/7');
+  assert.equal(data.rows[6].newcomerSource, 'label');
+  assert.match(data.rows[6].action, /草稿转为可评审状态/);
 });
 
 test('executes both report SQL files in AVA at the time and state boundaries', async () => {

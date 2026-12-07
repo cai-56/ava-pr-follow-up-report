@@ -1,0 +1,148 @@
+const element = id => document.getElementById(id);
+const pageSize = 20;
+const filters = [...document.querySelectorAll('[data-filter]')];
+const numberFormat = new Intl.NumberFormat('zh-CN');
+let current;
+let filter = 'all';
+let limit = pageSize;
+
+function node(tag, className, text) {
+  const value = document.createElement(tag);
+  if (className) value.className = className;
+  if (text !== undefined) value.textContent = text;
+  return value;
+}
+
+function prLink(pr) {
+  const link = node('a', 'pr-link');
+  link.href = pr.url;
+  link.append(node('span', 'pr-number mono', '#' + pr.number), document.createTextNode(pr.title));
+  return link;
+}
+
+function reasons(pr) {
+  const group = node('div', 'badges');
+  if (pr.newcomer) {
+    const badge = node('span', 'badge badge-new', '首次贡献者');
+    badge.title = pr.newcomerSource === 'label'
+      ? '仓库标签 ' + current.firstContributorLabel
+      : 'GitHub 作者关系';
+    group.append(badge);
+  }
+  if (pr.overdue) group.append(node('span', 'badge badge-old', '长期未更新'));
+  if (pr.isDraft === true) group.append(node('span', 'badge badge-draft', '草稿'));
+  return group;
+}
+
+function priorityRow(pr) {
+  const item = node('li', pr.newcomer ? 'priority-row newcomer' : 'priority-row');
+  const body = node('div', 'priority-body');
+  body.append(prLink(pr), node('p', 'action', pr.action));
+  const meta = node('div', 'priority-meta');
+  meta.append(reasons(pr), node('span', 'age mono', pr.idleDays + ' 天'));
+  item.append(body, meta);
+  return item;
+}
+
+function completeRow(pr) {
+  const item = node('li', 'complete-row');
+  const body = node('div', 'pr-body');
+  body.append(prLink(pr), node('p', 'pr-author', pr.author ? '@' + pr.author : '作者未知'));
+  const age = node('div', 'age mono', pr.idleDays + ' 天');
+  if (pr.updatedAt) {
+    const date = node('small', '', pr.updatedAt.slice(0, 10));
+    date.title = '最后更新 ' + pr.updatedAt + ' UTC';
+    age.append(date);
+  }
+  item.append(body, reasons(pr), age);
+  return item;
+}
+
+function renderList() {
+  const search = element('search').value.trim().toLowerCase();
+  const matching = current.rows.filter(pr => {
+    if (filter !== 'all' && !pr[filter]) return false;
+    if (!search) return true;
+    return ('#' + pr.number).includes(search)
+      || pr.title.toLowerCase().includes(search)
+      || (pr.author ?? '').toLowerCase().includes(search);
+  });
+  const shown = matching.slice(0, limit);
+  element('rows').replaceChildren(...shown.map(completeRow));
+  element('list-empty').hidden = matching.length > 0;
+  element('more').hidden = shown.length === matching.length;
+  element('visible-count').textContent = '显示 ' + shown.length + ' / ' + matching.length + ' 条';
+}
+
+function showReport(report) {
+  current = report;
+  filter = 'all';
+  limit = pageSize;
+  element('search').value = '';
+  for (const button of filters) button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
+  for (const button of element('repositories').children) {
+    button.setAttribute('aria-pressed', String(button.dataset.repository === report.id));
+  }
+  const source = element('source-repo');
+  source.href = 'https://github.com/' + report.repository;
+  source.textContent = report.repository;
+  element('period').textContent = report.periodStart.slice(0, 16) + ' → ' + report.periodEnd.slice(0, 16);
+  element('snapshot').textContent = report.snapshotAt;
+  element('markdown-link').href = 'reports/' + report.id + '.md';
+  for (const [key, count] of Object.entries(report.counts)) {
+    element('count-' + key).textContent = numberFormat.format(count);
+  }
+  const rowsByNumber = new Map(report.rows.map(pr => [pr.number, pr]));
+  const priority = report.priority.map(number => rowsByNumber.get(number));
+  element('priority').replaceChildren(...priority.map(priorityRow));
+  element('priority-empty').hidden = priority.length > 0;
+  renderList();
+}
+
+async function start() {
+  try {
+    const response = await fetch('reports.json');
+    if (!response.ok) throw new Error('Report snapshot is unavailable.');
+    const { runUrl, reports } = await response.json();
+    const requested = new URLSearchParams(location.search).get('repo');
+    for (const report of reports) {
+      const button = node('button', '', report.name);
+      button.type = 'button';
+      button.dataset.repository = report.id;
+      button.addEventListener('click', () => {
+        if (report === current) return;
+        showReport(report);
+        const url = new URL(location.href);
+        url.searchParams.set('repo', report.id);
+        history.replaceState(null, '', url);
+      });
+      element('repositories').append(button);
+    }
+    element('run-link').href = runUrl;
+    for (const button of filters) button.addEventListener('click', () => {
+      filter = button.dataset.filter;
+      limit = pageSize;
+      for (const item of filters) item.setAttribute('aria-pressed', String(item === button));
+      renderList();
+    });
+    element('search').addEventListener('input', () => {
+      limit = pageSize;
+      renderList();
+    });
+    element('more').addEventListener('click', () => {
+      limit += pageSize;
+      renderList();
+    });
+    showReport(reports.find(report => report.id === requested) ?? reports[0]);
+    element('repositories').hidden = false;
+    element('report').hidden = false;
+    element('load-status').hidden = true;
+  } catch (error) {
+    console.error(error);
+    const fallback = node('a', '', '查看公开 Markdown 样例');
+    fallback.href = 'https://github.com/cai-56/ava-pr-follow-up-report#运行周报';
+    element('load-status').replaceChildren(document.createTextNode('暂时无法读取周报。'), fallback);
+  }
+}
+
+start();
