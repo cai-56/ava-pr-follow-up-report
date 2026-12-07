@@ -91,8 +91,15 @@ function priorityRank(pr) {
   return pr.first_time_contributor ? 2 : 3;
 }
 
-function renderPriority(repository, pr, firstContributorLabel) {
-  return `- [#${pr.number}](${pullRequestUrl(repository, pr)}) ${markdownCell(pr.title)} — **${reasonsFor(pr, firstContributorLabel)}**，静置 ${pr.idle_days} 天。${suggestedAction(pr)}`;
+export function selectPriority(followUps) {
+  return [...followUps].sort((left, right) => priorityRank(left) - priorityRank(right)).slice(0, 5);
+}
+
+function renderPriority(repository, pr, firstContributorLabel, review) {
+  const line = `- [#${pr.number}](${pullRequestUrl(repository, pr)}) ${markdownCell(pr.title)} — **${reasonsFor(pr, firstContributorLabel)}**，静置 ${pr.idle_days} 天。`;
+  if (!review) return line + suggestedAction(pr);
+  const evidence = review.evidence.map(link => `[${link.label}](${link.url})`).join(' · ');
+  return `${line} **${review.status}**。${markdownCell(review.action)} ${evidence}`;
 }
 
 function renderRow(repository, pr, firstContributorLabel) {
@@ -110,7 +117,10 @@ function githubActivityLinks(repository, period) {
   return { issues: search('issues', 'issue'), prs: search('pulls', 'pr') };
 }
 
-export function renderReport({ repository, period, snapshotAt, activity, followUps, firstContributorLabel = '' }) {
+export function renderReport({
+  repository, period, snapshotAt, activity, followUps, firstContributorLabel = '',
+  priorityItems = selectPriority(followUps), reviews = new Map(),
+}) {
   const activityLinks = githubActivityLinks(repository, period);
   const overdue = followUps.filter(pr => pr.stale_non_draft).length;
   const newcomers = followUps.filter(pr => pr.first_time_contributor).length;
@@ -118,7 +128,6 @@ export function renderReport({ repository, period, snapshotAt, activity, followU
     reachedThreshold: followUps.filter(pr => pr.reached_threshold_this_week).length,
     newcomerOpened: followUps.filter(pr => pr.newcomer_opened_this_week).length,
   };
-  const priorityItems = [...followUps].sort((left, right) => priorityRank(left) - priorityRank(right)).slice(0, 5);
   const summary = [
     '# 待跟进 PR 周报',
     '',
@@ -131,7 +140,7 @@ export function renderReport({ repository, period, snapshotAt, activity, followU
     `截至采集时仍开放的 PR 中，本期满 14 天未更新的非草稿 PR **${currentWeek.reachedThreshold}** 个，本期新开的首次贡献者 PR **${currentWeek.newcomerOpened}** 个。`,
     '',
     ...(priorityItems.length
-      ? priorityItems.map(pr => renderPriority(repository, pr, firstContributorLabel))
+      ? priorityItems.map(pr => renderPriority(repository, pr, firstContributorLabel, reviews.get(pr.number)))
       : ['当前没有符合条件的待跟进 PR。']),
     '',
     '## 本周动态',
@@ -173,7 +182,8 @@ export function renderReport({ repository, period, snapshotAt, activity, followU
       newcomer: Boolean(pr.first_time_contributor),
       newcomerOpenedThisWeek: Boolean(pr.newcomer_opened_this_week),
       newcomerSource: pr.first_contributor_source ?? null,
-      action: suggestedAction(pr),
+      review: reviews.get(pr.number) ?? null,
+      action: reviews.get(pr.number)?.action ?? suggestedAction(pr),
     })),
   };
   return { markdown: [...summary, ...details, ''].join('\n'), summary: [...summary, ''].join('\n'), data };

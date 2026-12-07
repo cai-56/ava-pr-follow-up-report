@@ -1,0 +1,134 @@
+const completedStates = new Set(['APPROVED', 'CHANGES_REQUESTED', 'COMMENTED', 'DISMISSED']);
+const timeoutMs = 8000;
+const maxReviewPages = 3;
+
+function source(label, url) {
+  return { label, url };
+}
+
+function guidance(status, action, ...evidence) {
+  return { status, action, evidence };
+}
+
+function reviewSource(base, review, label) {
+  const url = Number.isSafeInteger(review.id) && review.id > 0
+    ? `${base}#pullrequestreview-${review.id}`
+    : base;
+  return source(label, url);
+}
+
+function human(user) {
+  return user?.type === 'User' && !user.login?.endsWith('[bot]');
+}
+
+function pendingReviewText(pull) {
+  const names = [
+    ...pull.requested_reviewers.filter(human).map(user => user.login),
+    ...pull.requested_teams.map(team => team.slug),
+  ].filter(Boolean);
+  const listed = names.slice(0, 2).join('、');
+  return names.length > 2 ? `${listed} 等 ${names.length} 个审阅方` : listed;
+}
+
+export function evaluateReviewState(base, pull, reviews) {
+  const original = source('PR 原帖', base);
+  if (pull.state === 'closed') {
+    return guidance(pull.merged ? '已合入' : '已关闭', '核对原帖状态，并从后续待办中移除。', original);
+  }
+  if (pull.draft) {
+    return guidance('草稿待就绪', '确认作者需要哪些帮助才能转为可评审。', original);
+  }
+
+  const requested = pendingReviewText(pull);
+  const requestSource = source('原帖审阅请求', base);
+  const humanReviews = reviews.filter(review => completedStates.has(review.state)
+    && human(review.user) && review.user.id !== pull.user?.id);
+  const lastDecisionByReviewer = new Map();
+  for (const review of humanReviews) {
+    if (review.state !== 'COMMENTED') lastDecisionByReviewer.set(review.user.id, review);
+  }
+  const decisions = humanReviews.filter(review =>
+    lastDecisionByReviewer.get(review.user.id) === review && review.state !== 'DISMISSED'
+  );
+  const onHead = review => review.commit_id === pull.head.sha;
+  const changes = decisions.findLast(review => review.state === 'CHANGES_REQUESTED' && onHead(review));
+  if (changes) {
+    return guidance('已有修改请求', '查看修改请求，确认作者是否已处理，并约定复审。', reviewSource(base, changes, '人工修改请求'));
+  }
+
+  const approval = decisions.findLast(review => review.state === 'APPROVED' && onHead(review));
+  if (approval && requested) {
+    const needsOneMore = pull.labels?.some(label => label.name === 'needs-1-more-lgtm');
+    const action = needsOneMore
+      ? `原帖标记还需 1 次 LGTM。查看审阅请求（${requested}）。`
+      : `查看审阅请求（${requested}），确认是否还需补充评审。`;
+    return guidance('已有人工批准，仍待审阅', action, reviewSource(base, approval, '人工批准'), requestSource);
+  }
+  if (approval) {
+    return guidance('已有人工批准', '核对仓库的其他合入条件。', reviewSource(base, approval, '人工批准'));
+  }
+
+  const previous = decisions.at(-1);
+  if (previous?.commit_id) {
+    return guidance('已有旧提交的审阅结论', '对照旧结论与最新提交，确认是否需要复审。', reviewSource(base, previous, '旧提交的审阅'));
+  }
+  if (previous) {
+    return guidance('审阅对应提交待核实', '打开评审记录，确认对应提交及下一步。', reviewSource(base, previous, '人工审阅'));
+  }
+  const feedback = humanReviews.findLast(review => review.state === 'COMMENTED');
+  if (feedback) {
+    return guidance('已有人工审阅反馈', '查看评审意见并确认当前待办。', reviewSource(base, feedback, '人工审阅反馈'));
+  }
+  const dismissed = humanReviews.findLast(review => review.state === 'DISMISSED');
+  if (dismissed) {
+    return guidance('已有审阅被撤销', '查看撤销记录并确认是否需要复审。', reviewSource(base, dismissed, '撤销的审阅'));
+  }
+  if (requested) {
+    return guidance('等待首轮人工审阅', `原帖已请求审阅（${requested}）。确认首轮安排。`, requestSource);
+  }
+  return guidance('未见正式人工审阅', '打开原帖核对讨论与检查结果，再决定是否分配审阅。', original);
+}
+
+async function readGitHub(url, headers, request) {
+  const response = await request(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
+  if (!response.ok) throw new Error(`GitHub 返回 HTTP ${response.status}`);
+  return { payload: await response.json(), hasNextPage: response.headers.get('link')?.includes('rel="next"') };
+}
+
+async function readReviews(api, headers, request) {
+  const reviews = [];
+  for (let page = 1; page <= maxReviewPages; page++) {
+    const { payload, hasNextPage } = await readGitHub(`${api}/reviews?per_page=100&page=${page}`, headers, request);
+    if (!Array.isArray(payload)) throw new Error('GitHub 返回了无法识别的审阅记录');
+    reviews.push(...payload);
+    if (!hasNextPage) return reviews;
+  }
+  throw new Error('审阅记录超过读取页数上限');
+}
+
+export async function collectPriorityReviews(repository, priority, token, request = fetch) {
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'ava-pr-follow-up-report',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+  const entries = await Promise.all(priority.map(async ({ number }) => {
+    const base = `https://github.com/${repository}/pull/${number}`;
+    const api = `https://api.github.com/repos/${repository}/pulls/${number}`;
+    try {
+      const [{ payload: pull }, reviews] = await Promise.all([
+        readGitHub(api, headers, request),
+        readReviews(api, headers, request),
+      ]);
+      if (pull?.number !== number || !['open', 'closed'].includes(pull.state) || !pull.head?.sha
+        || !Array.isArray(pull.requested_reviewers) || !Array.isArray(pull.requested_teams)) {
+        throw new Error('GitHub 返回了不完整的 PR 信息');
+      }
+      return [number, evaluateReviewState(base, pull, reviews)];
+    } catch (error) {
+      console.warn(`无法补充 ${repository}#${number} 的审阅状态。 ${error.message}`);
+      return [number, guidance('审阅状态待核实', '打开原帖确认最新审阅状态。', source('PR 原帖', base))];
+    }
+  }));
+  return new Map(entries);
+}

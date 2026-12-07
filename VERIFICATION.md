@@ -52,3 +52,22 @@
 - 测试覆盖满 14 天恰好落在周期起点、结束前一秒和结束时，以及首次贡献者 PR 分别在起点和终点创建。两类均按起点包含、终点排除计算。
 
 可在[公开周报](https://cai-56.github.io/ava-pr-follow-up-report/)切换仓库，选择「本期新关注」，再打开 PR 原帖复核。
+
+## 前五条审阅状态的十条原帖复核
+
+复核于北京时间 2026 年 12 月 7 日进行。选用 Avernet 和 Raft Engine 当期各自的前 5 条。对每条单独读取 GitHub 的 PR 详情及完整 Reviews，核对仍在等待的请求、人工评审状态与提交 SHA。上一版建议按首次贡献或静置时长生成，因此同组条目收到相同建议。
+
+| 样例 | GitHub 原帖证据 | 新版状态和下一步 |
+| --- | --- | --- |
+| Avernet [#4022](https://github.com/inclusionAI/Avernet/pull/4022) | 3 项待审阅请求，无正式人工审阅。 | 等待首轮人工审阅。核对请求及审阅安排。 |
+| Avernet [#4025](https://github.com/inclusionAI/Avernet/pull/4025) | 2 项待审阅请求，无正式人工审阅。 | 等待首轮人工审阅。核对这两项请求。 |
+| Avernet [#4038](https://github.com/inclusionAI/Avernet/pull/4038) | 5 项待审阅请求，无正式人工审阅。 | 等待首轮人工审阅。确认首轮安排。 |
+| Avernet [#4062](https://github.com/inclusionAI/Avernet/pull/4062) | 4 项待审阅请求，已有的一条正式评论来自 [Codex 机器人](https://github.com/inclusionAI/Avernet/pull/4062#pullrequestreview-5920013653)。 | 等待首轮人工审阅。查看当前请求。 |
+| Avernet [#4064](https://github.com/inclusionAI/Avernet/pull/4064) | 4 项待审阅请求，无正式人工审阅。 | 等待首轮人工审阅。查看当前请求。 |
+| Raft Engine [#417](https://github.com/tikv/raft-engine/pull/417) | 当前提交已有 [tabokie 的批准](https://github.com/tikv/raft-engine/pull/417#pullrequestreview-6202473922)。请求 LykxSassinator 审阅，原帖标记还需 1 次 LGTM。 | 已有人工批准，仍待审阅。查看现有审阅请求。 |
+| Raft Engine [#351](https://github.com/tikv/raft-engine/pull/351) | 无待审阅请求，无正式人工审阅。 | 未见正式人工审阅。先核对原帖再决定是否分配。 |
+| Raft Engine [#318](https://github.com/tikv/raft-engine/pull/318) | 无待审阅请求，无正式人工审阅。 | 未见正式人工审阅。先核对原帖再决定是否分配。 |
+| Raft Engine [#284](https://github.com/tikv/raft-engine/pull/284) | 无待审阅请求，无正式人工审阅。 | 未见正式人工审阅。先核对原帖再决定是否分配。 |
+| Raft Engine [#397](https://github.com/tikv/raft-engine/pull/397) | 无待审阅请求，正式评审评论来自 [CodeRabbit 机器人](https://github.com/tikv/raft-engine/pull/397#pullrequestreview-4215732697)。 | 未见正式人工审阅。先核对讨论及检查结果。 |
+
+十条公开样例的证据和判定逐项一致。修改请求、旧提交审批、撤销、草稿、合入与接口失败另由回归测试覆盖。 [判定与接口测试](test/review-status.test.mjs)
