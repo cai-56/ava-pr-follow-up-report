@@ -23,13 +23,16 @@ function prLink(pr) {
 function reasons(pr) {
   const group = node('div', 'badges');
   if (pr.newcomer) {
-    const badge = node('span', 'badge badge-new', '首次贡献者');
+    const badge = node('span', 'badge badge-new', pr.newcomerOpenedThisWeek ? '本期新开 · 首次贡献者' : '首次贡献者');
     badge.title = pr.newcomerSource === 'label'
       ? '仓库标签 ' + current.firstContributorLabel
       : 'GitHub 作者关系';
     group.append(badge);
   }
-  if (pr.overdue) group.append(node('span', 'badge badge-old', '长期未更新'));
+  if (pr.overdue) {
+    const label = pr.reachedThresholdThisWeek ? '本期满 14 天未更新' : '长期未更新';
+    group.append(node('span', 'badge badge-old', label));
+  }
   if (pr.isDraft === true) group.append(node('span', 'badge badge-draft', '草稿'));
   return group;
 }
@@ -61,7 +64,10 @@ function completeRow(pr) {
 function renderList() {
   const search = element('search').value.trim().toLowerCase();
   const matching = current.rows.filter(pr => {
-    if (filter !== 'all' && !pr[filter]) return false;
+    const matchesFilter = filter === 'all' || (filter === 'week'
+      ? pr.reachedThresholdThisWeek || pr.newcomerOpenedThisWeek
+      : pr[filter]);
+    if (!matchesFilter) return false;
     if (!search) return true;
     return ('#' + pr.number).includes(search)
       || pr.title.toLowerCase().includes(search)
@@ -79,7 +85,10 @@ function showReport(report) {
   filter = 'all';
   limit = pageSize;
   element('search').value = '';
-  for (const button of filters) button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
+  for (const button of filters) {
+    button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
+    if (button.dataset.filter === 'week') button.hidden = !report.currentWeek;
+  }
   for (const button of element('repositories').children) {
     button.setAttribute('aria-pressed', String(button.dataset.repository === report.id));
   }
@@ -99,6 +108,16 @@ function showReport(report) {
     link.parentElement.hidden = !href;
     if (href) link.href = href;
     else link.removeAttribute('href');
+  }
+  const weeklyMetrics = [
+    ['week-reached-threshold', report.currentWeek?.reachedThreshold, '本期满 14 天'],
+    ['week-newcomer-opened', report.currentWeek?.newcomerOpened, '本期新开'],
+  ];
+  for (const [id, count, label] of weeklyMetrics) {
+    const metric = element(id);
+    if (!metric) continue;
+    metric.hidden = count === undefined;
+    if (count !== undefined) metric.textContent = label + ' ' + numberFormat.format(count) + ' 个';
   }
   const rowsByNumber = new Map(report.rows.map(pr => [pr.number, pr]));
   const priority = report.priority.map(number => rowsByNumber.get(number));

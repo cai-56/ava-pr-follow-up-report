@@ -29,8 +29,13 @@ export function sqlTime(date) {
   return date.toISOString().slice(0, 19).replace('T', ' ');
 }
 
-export function withFollowUpParameters(sql, snapshotAt, firstContributorLabel = '') {
-  return sql.replaceAll('{{SNAPSHOT_UTC}}', sqlTime(snapshotAt))
+export function withWeekParameters(sql, period) {
+  return sql.replaceAll('{{WEEK_START_UTC}}', sqlTime(period.start))
+    .replaceAll('{{WEEK_END_UTC}}', sqlTime(period.end));
+}
+
+export function withFollowUpParameters(sql, period, snapshotAt, firstContributorLabel = '') {
+  return withWeekParameters(sql, period).replaceAll('{{SNAPSHOT_UTC}}', sqlTime(snapshotAt))
     .replaceAll('{{FIRST_CONTRIBUTOR_LABEL}}', () => firstContributorLabel.replaceAll("'", "''"));
 }
 
@@ -59,19 +64,31 @@ function pullRequestUrl(repository, pr) {
 function reasonsFor(pr, firstContributorLabel) {
   const reasons = [];
   if (pr.first_time_contributor) {
+    const contributor = pr.newcomer_opened_this_week ? '本期新开的首次贡献者' : '首次贡献者';
     reasons.push(pr.first_contributor_source === 'label'
-      ? `首次贡献者（仓库标签 ${markdownCell(firstContributorLabel)}）`
-      : '首次贡献者');
+      ? `${contributor}（仓库标签 ${markdownCell(firstContributorLabel)}）`
+      : contributor);
   }
-  if (pr.stale_non_draft) reasons.push('长期未更新');
+  if (pr.stale_non_draft) reasons.push(pr.reached_threshold_this_week ? '本期满 14 天未更新' : '长期未更新');
   return reasons.join('、');
 }
 
 function suggestedAction(pr) {
-  if (!pr.first_time_contributor) return '回看最新讨论，确认下一步和跟进人。';
-  return pr.is_draft
-    ? '欢迎贡献者，确认草稿转为可评审状态还需要哪些帮助。'
-    : '回看讨论，确认贡献者是否已收到明确的下一步。';
+  if (pr.first_time_contributor) {
+    if (pr.is_draft) return '欢迎贡献者，确认草稿转为可评审状态还需要哪些帮助。';
+    return pr.newcomer_opened_this_week
+      ? '确认是否已有首轮反馈，缺少下一步时在原帖补充。'
+      : '回看讨论，确认贡献者是否已收到明确的下一步。';
+  }
+  return pr.reached_threshold_this_week
+    ? '确认是否还需评审，并在原帖约定下一步。'
+    : '回看最新讨论，确认下一步和跟进人。';
+}
+
+function priorityRank(pr) {
+  if (pr.newcomer_opened_this_week) return 0;
+  if (pr.reached_threshold_this_week) return 1;
+  return pr.first_time_contributor ? 2 : 3;
 }
 
 function renderPriority(repository, pr, firstContributorLabel) {
@@ -96,8 +113,12 @@ function githubActivityLinks(repository, period) {
 export function renderReport({ repository, period, snapshotAt, activity, followUps, firstContributorLabel = '' }) {
   const activityLinks = githubActivityLinks(repository, period);
   const overdue = followUps.filter(pr => pr.stale_non_draft).length;
-  const newcomers = followUps.filter(pr => pr.first_time_contributor);
-  const priorityItems = [...newcomers, ...followUps.filter(pr => !pr.first_time_contributor)].slice(0, 5);
+  const newcomers = followUps.filter(pr => pr.first_time_contributor).length;
+  const currentWeek = {
+    reachedThreshold: followUps.filter(pr => pr.reached_threshold_this_week).length,
+    newcomerOpened: followUps.filter(pr => pr.newcomer_opened_this_week).length,
+  };
+  const priorityItems = [...followUps].sort((left, right) => priorityRank(left) - priorityRank(right)).slice(0, 5);
   const summary = [
     '# 待跟进 PR 周报',
     '',
@@ -106,6 +127,8 @@ export function renderReport({ repository, period, snapshotAt, activity, followU
     `- 开放 PR 快照采集完成于 ${beijingTime(snapshotAt)}（北京时间）。`,
     '',
     '## 优先跟进',
+    '',
+    `截至采集时仍开放的 PR 中，本期满 14 天未更新的非草稿 PR **${currentWeek.reachedThreshold}** 个，本期新开的首次贡献者 PR **${currentWeek.newcomerOpened}** 个。`,
     '',
     ...(priorityItems.length
       ? priorityItems.map(pr => renderPriority(repository, pr, firstContributorLabel))
@@ -117,7 +140,7 @@ export function renderReport({ repository, period, snapshotAt, activity, followU
   ];
   if (activity.new_issues === 0 && activity.new_prs === 0) summary.push('本周没有新开的 Issue 或 PR。');
   summary.push('', `[在 GitHub 核对新建 Issue](${activityLinks.issues}) · [在 GitHub 核对新建 PR](${activityLinks.prs})`);
-  summary.push('', '## 待跟进 PR', '', `长期未更新的非草稿 PR **${overdue}** 个，首次贡献者的开放 PR **${newcomers.length}** 个，去重后 **${followUps.length}** 个。`);
+  summary.push('', '## 待跟进 PR', '', `长期未更新的非草稿 PR **${overdue}** 个，首次贡献者的开放 PR **${newcomers}** 个，去重后 **${followUps.length}** 个。`);
   const details = followUps.length ? [
     '',
     '长期未更新以距 GitHub 最后更新满 14 × 24 小时为准。首次贡献者沿用 GitHub 作者关系，包含仍开放的草稿。',
@@ -133,7 +156,8 @@ export function renderReport({ repository, period, snapshotAt, activity, followU
     periodEnd: beijingTime(period.end),
     snapshotAt: beijingTime(snapshotAt),
     firstContributorLabel,
-    counts: { issues: activity.new_issues, prs: activity.new_prs, overdue, newcomers: newcomers.length },
+    counts: { issues: activity.new_issues, prs: activity.new_prs, overdue, newcomers },
+    currentWeek,
     activityLinks,
     priority: priorityItems.map(pr => pr.number),
     rows: followUps.map(pr => ({
@@ -145,7 +169,9 @@ export function renderReport({ repository, period, snapshotAt, activity, followU
       updatedAt: pr.updated_at,
       idleDays: pr.idle_days,
       overdue: Boolean(pr.stale_non_draft),
+      reachedThresholdThisWeek: Boolean(pr.reached_threshold_this_week),
       newcomer: Boolean(pr.first_time_contributor),
+      newcomerOpenedThisWeek: Boolean(pr.newcomer_opened_this_week),
       newcomerSource: pr.first_contributor_source ?? null,
       action: suggestedAction(pr),
     })),
