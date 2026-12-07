@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { AVA } from '@antv/ava';
-import { parseRepository, renderReport, reportPeriod, withFollowUpParameters } from '../src/report.mjs';
+import { parseRepository, renderReport, reportPeriod, withFollowUpParameters, withWeekParameters } from '../src/report.mjs';
 
 test('ends the last completed week at midnight Monday in Beijing', () => {
   assert.deepEqual(reportPeriod(new Date('2026-11-29T15:59:59Z')), {
@@ -28,7 +28,8 @@ test('renders a zero-activity week with or without a backlog', () => {
     period: reportPeriod(snapshotAt),
     activity: { new_issues: 0, new_prs: 0 },
   };
-  const { markdown: empty, data: { activityLinks } } = renderReport({ ...input, followUps: [] });
+  const { markdown: empty, data: { activityLinks, currentWeek } } = renderReport({ ...input, followUps: [] });
+  assert.deepEqual(currentWeek, { reachedThreshold: 0, newcomerOpened: 0 });
   const issueSearch = new URL(activityLinks.issues);
   const prSearch = new URL(activityLinks.prs);
   assert.equal(issueSearch.origin + issueSearch.pathname, 'https://github.com/inclusionAI/Avernet/issues');
@@ -57,17 +58,18 @@ test('puts up to five actionable picks first and retains the complete list', () 
   const followUps = [
     { ...common, number: 1 }, { ...common, number: 2 },
     { ...common, number: 3, first_time_contributor: true },
-    { ...common, number: 4 }, { ...common, number: 5 }, { ...common, number: 6 },
-    { ...common, number: 7, first_time_contributor: true, first_contributor_source: 'label', is_draft: true, stale_non_draft: false, idle_days: 1 },
+    { ...common, number: 4, reached_threshold_this_week: true }, { ...common, number: 5 }, { ...common, number: 6 },
+    { ...common, number: 7, first_time_contributor: true, first_contributor_source: 'label', newcomer_opened_this_week: true, is_draft: true, stale_non_draft: false, idle_days: 1 },
   ];
   const { markdown, summary, data } = renderReport({
     repository: 'owner/project', snapshotAt, period: reportPeriod(snapshotAt),
     activity: { new_issues: 0, new_prs: 1 }, followUps, firstContributorLabel: 'first-time-contributor',
   });
   const priority = summary.split('## 优先跟进')[1].split('## 本周动态')[0];
-  assert.deepEqual([...priority.matchAll(/\[#(\d+)\]/g)].map(match => Number(match[1])), [3, 7, 1, 2, 4]);
+  assert.deepEqual([...priority.matchAll(/\[#(\d+)\]/g)].map(match => Number(match[1])), [7, 4, 3, 1, 2]);
   assert.match(priority, /首次贡献者、长期未更新.*明确的下一步/);
-  assert.match(priority, /首次贡献者（仓库标签 first-time-contributor）/);
+  assert.match(priority, /本期新开的首次贡献者（仓库标签 first-time-contributor）/);
+  assert.match(priority, /本期满 14 天未更新.*原帖约定下一步/);
   assert.match(priority, /草稿转为可评审状态/);
   assert.match(priority, /确认下一步和跟进人/);
   assert.match(summary, /去重后 \*\*7\*\* 个/);
@@ -76,7 +78,10 @@ test('puts up to five actionable picks first and retains the complete list', () 
   assert.equal(data.repository, 'owner/project');
   assert.equal(data.snapshotAt, '2026-12-07 16:00:00');
   assert.deepEqual(data.counts, { issues: 0, prs: 1, overdue: 6, newcomers: 2 });
-  assert.deepEqual(data.priority, [3, 7, 1, 2, 4]);
+  assert.deepEqual(data.priority, [7, 4, 3, 1, 2]);
+  assert.deepEqual(data.currentWeek, { reachedThreshold: 1, newcomerOpened: 1 });
+  assert.equal(data.rows[3].reachedThresholdThisWeek, true);
+  assert.equal(data.rows[6].newcomerOpenedThisWeek, true);
   assert.equal(data.rows.length, 7);
   assert.equal(data.rows[6].url, 'https://github.com/owner/project/pull/7');
   assert.equal(data.rows[6].newcomerSource, 'label');
@@ -99,33 +104,50 @@ test('executes both report SQL files in AVA at the time and state boundaries', a
              (9, 'open', false, 'NONE', false, TIMESTAMP '2026-12-03 08:00:00', ['FIRST-TIME-CONTRIBUTOR']),
              (10, 'open', false, 'NONE', true, TIMESTAMP '2026-12-03 08:00:00', ['first-time-contributor']),
              (11, 'open', false, 'NONE', false, TIMESTAMP '2026-12-03 08:00:00', ['maybe-first-time-contributor']),
-             (12, 'closed', false, 'NONE', false, TIMESTAMP '2026-12-03 08:00:00', ['first-time-contributor'])
+             (12, 'closed', false, 'NONE', false, TIMESTAMP '2026-12-03 08:00:00', ['first-time-contributor']),
+             (13, 'open', false, 'NONE', false, TIMESTAMP '2026-11-08 16:00:00', []),
+             (14, 'open', false, 'NONE', false, TIMESTAMP '2026-11-15 16:00:00', []),
+             (15, 'open', false, 'NONE', false, TIMESTAMP '2026-11-15 15:59:59', []),
+             (16, 'open', false, 'FIRST_TIMER', false, TIMESTAMP '2026-11-25', []),
+             (17, 'open', false, 'FIRST_TIMER', false, TIMESTAMP '2026-11-30', []),
+             (18, 'open', false, 'NONE', false, TIMESTAMP '2026-11-08 15:59:59', [])
     ), pull_requests AS (
-      SELECT *, NULL AS title, NULL AS html_url, NULL AS author, TIMESTAMP '2026-11-02' AS created_at FROM pr_fixture
+      SELECT *, NULL AS title, NULL AS html_url, NULL AS author,
+        CASE number
+          WHEN 16 THEN TIMESTAMP '2026-11-22 16:00:00'
+          WHEN 17 THEN TIMESTAMP '2026-11-29 16:00:00'
+          ELSE TIMESTAMP '2026-11-02'
+        END AS created_at
+      FROM pr_fixture
     ), `;
     const followUp = readFileSync(new URL('../follow-up.sql', import.meta.url), 'utf8')
       .replace('WITH report_time', `${fixture}report_time`);
     const snapshotAt = new Date('2026-12-04T08:00:00Z');
-    const result = await ava.query(withFollowUpParameters(followUp, snapshotAt));
-    assert.deepEqual(result.data.map(row => [row.number, row.stale_non_draft, row.first_time_contributor, row.idle_days]), [
+    const period = reportPeriod(snapshotAt);
+    const result = await ava.query(withFollowUpParameters(followUp, period, snapshotAt));
+    const originals = result.data.filter(row => row.number <= 12);
+    assert.deepEqual(originals.map(row => [row.number, row.stale_non_draft, row.first_time_contributor, row.idle_days]), [
       [1, true, false, 14], [4, true, true, 14], [6, false, true, 13],
     ]);
-    const withLabel = await ava.query(withFollowUpParameters(followUp, snapshotAt, 'first-time-contributor'));
-    assert.deepEqual(withLabel.data.map(row => [row.number, row.first_contributor_source]), [
+    assert.deepEqual(result.data.filter(row => row.number >= 13).sort((a, b) => a.number - b.number)
+      .map(row => [row.number, row.reached_threshold_this_week, row.newcomer_opened_this_week]), [
+      [13, true, false], [14, false, false], [15, true, false],
+      [16, false, true], [17, false, false], [18, false, false],
+    ]);
+    const withLabel = await ava.query(withFollowUpParameters(followUp, period, snapshotAt, 'first-time-contributor'));
+    assert.deepEqual(withLabel.data.filter(row => row.number <= 12).map(row => [row.number, row.first_contributor_source]), [
       [1, null], [4, 'association'], [6, 'association'], [9, 'label'],
     ]);
-    const quotedLabel = "reviewer's first PR $&";
-    const escaped = withFollowUpParameters("SELECT '{{FIRST_CONTRIBUTOR_LABEL}}' AS label", snapshotAt, quotedLabel);
+    const quotedLabel = "reviewer's first PR $& {{WEEK_START_UTC}}";
+    const escaped = withFollowUpParameters("SELECT '{{FIRST_CONTRIBUTOR_LABEL}}' AS label", period, snapshotAt, quotedLabel);
     assert.deepEqual((await ava.query(escaped)).data, [{ label: quotedLabel }]);
 
     const weekFixture = `WITH issues(created_at) AS (
       VALUES (TIMESTAMP '2026-11-22 15:59:59'), (TIMESTAMP '2026-11-22 16:00:00'), (TIMESTAMP '2026-11-29 16:00:00')
     ), pull_requests(created_at) AS (VALUES (TIMESTAMP '2026-11-29 15:59:59')), `;
     const activity = readFileSync(new URL('../weekly-activity.sql', import.meta.url), 'utf8')
-      .replace('WITH week', `${weekFixture}week`)
-      .replace('{{WEEK_START_UTC}}', '2026-11-22 16:00:00')
-      .replace('{{WEEK_END_UTC}}', '2026-11-29 16:00:00');
-    assert.deepEqual((await ava.query(activity)).data, [{ new_issues: 1, new_prs: 1 }]);
+      .replace('WITH week', `${weekFixture}week`);
+    assert.deepEqual((await ava.query(withWeekParameters(activity, period))).data, [{ new_issues: 1, new_prs: 1 }]);
   } finally {
     await ava.dispose();
   }

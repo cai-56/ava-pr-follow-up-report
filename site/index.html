@@ -42,8 +42,14 @@
       </section>
 
       <dl class="metrics" aria-label="本期指标">
-        <div class="metric warning"><dt>长期未更新</dt><dd id="count-overdue">–</dd></div>
-        <div class="metric teal"><dt>首次贡献者 PR</dt><dd id="count-newcomers">–</dd></div>
+        <div class="metric warning">
+          <dt>长期未更新</dt><dd id="count-overdue">–</dd>
+          <dd id="week-reached-threshold" class="metric-check" hidden></dd>
+        </div>
+        <div class="metric teal">
+          <dt>首次贡献者 PR</dt><dd id="count-newcomers">–</dd>
+          <dd id="week-newcomer-opened" class="metric-check" hidden></dd>
+        </div>
         <div class="metric">
           <dt>新建 Issue</dt><dd id="count-issues">–</dd>
           <dd class="metric-check" hidden><a id="check-issues" class="utility" aria-label="在 GitHub 核对新建 Issue">在 GitHub 核对 <span aria-hidden="true">↗</span></a></dd>
@@ -65,6 +71,7 @@
         <div class="toolbar">
           <div class="segmented filters" role="group" aria-label="筛选跟进原因">
             <button type="button" data-filter="all" aria-pressed="true">全部</button>
+            <button type="button" data-filter="week" aria-pressed="false" hidden>本期新关注</button>
             <button type="button" data-filter="newcomer" aria-pressed="false">首次贡献者</button>
             <button type="button" data-filter="overdue" aria-pressed="false">长期未更新</button>
           </div>

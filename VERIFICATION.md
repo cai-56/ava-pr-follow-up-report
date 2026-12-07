@@ -42,3 +42,13 @@
 - Avernet 在北京时间 11 月 30 日至 12 月 7 日的周期内统计到 9 个新 Issue 和 294 个新 PR。GitHub 搜索 API 按相同时间窗口返回 9 和 294，均标记为完整结果。开放 PR 快照的首屏列出 5 条带原帖和建议动作的 PR，完整表格保留 177 条。 [运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47730045601) · [周报](examples/avernet-2026-12-07.md) · [GitHub Issue 对照](https://github.com/inclusionAI/Avernet/issues?q=is%3Aissue+created%3A2026-11-29T16%3A00%3A00Z..2026-12-06T15%3A59%3A59Z) · [GitHub PR 对照](https://github.com/inclusionAI/Avernet/pulls?q=is%3Apr+created%3A2026-11-29T16%3A00%3A00Z..2026-12-06T15%3A59%3A59Z)
 - Raft Engine 以同一周为统计周期，设置 `first_contributor_label=first-time-contributor`。AVA 找到 4 个开放 PR 命中该标签，分别是 #397、#408、#389、#417。GitHub 搜索 API 在开放 PR 中返回相同的 4 个编号，均为普通用户，作者关系字段均为 `NONE`。其中 #417 也由 GitHub 搜索确认是该作者在仓库中唯一可见的 PR。 [运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47730044185) · [周报](examples/raft-engine-2026-12-07.md) · [仓库标签](https://github.com/tikv/raft-engine/labels/first-time-contributor) · [PR #417](https://github.com/tikv/raft-engine/pull/417)
 - 两份公开样例来自对应运行的原始 Markdown 产物，下载时核对了 Actions 提供的 SHA-256。测试覆盖优先项排序、5 条上限、完整表格保留、标签精确匹配和机器人排除。
+
+## 本期新关注的独立对照
+
+以北京时间 2026 年 11 月 30 日 00:00 至 12 月 7 日 00:00 为统计周期。把这个窗口往前移 14 天，用 GitHub 搜索限定开放、非草稿 PR 的最后更新时间。这样可独立核对 AVA SQL 计算的「本期满 14 天」清单。
+
+- Avernet 采集时有 177 个长期未更新的非草稿 PR，其中 34 个在本期满 14 天。AVA SQL 返回的 34 个 PR 编号与 GitHub 搜索逐项一致。以 [#4022](https://github.com/inclusionAI/Avernet/pull/4022) 为例，最后更新为 2026 年 11 月 15 日 17:50:16 UTC，满 14 天是北京时间 11 月 30 日 01:50:16，落在该期。 [GitHub 对照](https://github.com/inclusionAI/Avernet/pulls?q=is%3Apr+is%3Aopen+draft%3Afalse+updated%3A2026-11-15T16%3A00%3A00Z..2026-11-22T15%3A59%3A59Z)
+- Raft Engine 的同口径 GitHub 对照返回 #351、#318、#284，与 AVA SQL 的结果逐项一致。把创建时间限定在本期并筛选开放 PR 的首次贡献者标签，得到 [#417](https://github.com/tikv/raft-engine/pull/417)。它在北京时间 12 月 4 日 23:45:23 创建，是 AVA SQL 筛出的唯一本期新开的首次贡献者 PR。优先列表将它放在首位，便于确认贡献者是否已收到首轮反馈。 [满 14 天对照](https://github.com/tikv/raft-engine/pulls?q=is%3Apr+is%3Aopen+draft%3Afalse+updated%3A2026-11-15T16%3A00%3A00Z..2026-11-22T15%3A59%3A59Z) · [首次贡献者对照](https://github.com/tikv/raft-engine/pulls?q=is%3Apr+is%3Aopen+label%3Afirst-time-contributor+created%3A2026-11-29T16%3A00%3A00Z..2026-12-06T15%3A59%3A59Z)
+- 测试覆盖满 14 天恰好落在周期起点、结束前一秒和结束时，以及首次贡献者 PR 分别在起点和终点创建。两类均按起点包含、终点排除计算。
+
+可在[公开周报](https://cai-56.github.io/ava-pr-follow-up-report/)切换仓库，选择「本期新关注」，再打开 PR 原帖复核。
