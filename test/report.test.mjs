@@ -28,7 +28,15 @@ test('renders a zero-activity week with or without a backlog', () => {
     period: reportPeriod(snapshotAt),
     activity: { new_issues: 0, new_prs: 0 },
   };
-  const empty = renderReport({ ...input, followUps: [] }).markdown;
+  const { markdown: empty, data: { activityLinks } } = renderReport({ ...input, followUps: [] });
+  const issueSearch = new URL(activityLinks.issues);
+  const prSearch = new URL(activityLinks.prs);
+  assert.equal(issueSearch.origin + issueSearch.pathname, 'https://github.com/inclusionAI/Avernet/issues');
+  assert.equal(prSearch.origin + prSearch.pathname, 'https://github.com/inclusionAI/Avernet/pulls');
+  assert.equal(issueSearch.searchParams.get('q'), 'is:issue created:2026-11-22T16:00:00Z..2026-11-29T15:59:59Z');
+  assert.equal(prSearch.searchParams.get('q'), 'is:pr created:2026-11-22T16:00:00Z..2026-11-29T15:59:59Z');
+  assert.ok(empty.includes(activityLinks.issues));
+  assert.ok(empty.includes(activityLinks.prs));
   assert.match(empty, /本周没有新开的 Issue 或 PR/);
   assert.match(empty, /当前没有符合条件的待跟进 PR/);
   const pr = {

@@ -92,6 +92,14 @@ function showReport(report) {
   for (const [key, count] of Object.entries(report.counts)) {
     element('count-' + key).textContent = numberFormat.format(count);
   }
+  for (const key of ['issues', 'prs']) {
+    const link = element('check-' + key);
+    if (!link) continue;
+    const href = report.activityLinks?.[key];
+    link.parentElement.hidden = !href;
+    if (href) link.href = href;
+    else link.removeAttribute('href');
+  }
   const rowsByNumber = new Map(report.rows.map(pr => [pr.number, pr]));
   const priority = report.priority.map(number => rowsByNumber.get(number));
   element('priority').replaceChildren(...priority.map(priorityRow));
