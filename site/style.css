@@ -59,6 +59,7 @@ ul { list-style: none; }
 .metric.teal { background: #e8f4eb; border-color: #c8e3d1; }
 .metric dt { color: var(--muted); font-size: .78rem; margin-bottom: 3px; }
 .metric dd { font: 700 clamp(1.48rem, 3.5vw, 2.15rem)/1.08 "IBM Plex Mono", Consolas, monospace; letter-spacing: -.055em; }
+.metric .metric-check { margin-top: 5px; font: inherit; letter-spacing: normal; }
 
 .section { margin-top: 21px; scroll-margin-top: 18px; }
 .section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }

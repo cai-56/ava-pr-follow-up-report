@@ -83,7 +83,18 @@ function renderRow(repository, pr, firstContributorLabel) {
   return `| [#${pr.number}](${pullRequestUrl(repository, pr)}) | ${markdownCell(pr.title)} | ${markdownCell(pr.author)} | ${markdownCell(pr.author_association)} | ${draft} | ${markdownCell(pr.created_at)} | ${markdownCell(pr.updated_at)} | ${pr.idle_days} | ${reasonsFor(pr, firstContributorLabel)} |`;
 }
 
+function githubActivityLinks(repository, period) {
+  const start = period.start.toISOString().slice(0, 19) + 'Z';
+  // GitHub's range includes its last second, while the report's end is exclusive.
+  const lastSecond = new Date(period.end.getTime() - 1000).toISOString().slice(0, 19) + 'Z';
+  const window = `created:${start}..${lastSecond}`;
+  const base = `https://github.com/${repository}`;
+  const search = (path, kind) => `${base}/${path}?${new URLSearchParams({ q: `is:${kind} ${window}` })}`;
+  return { issues: search('issues', 'issue'), prs: search('pulls', 'pr') };
+}
+
 export function renderReport({ repository, period, snapshotAt, activity, followUps, firstContributorLabel = '' }) {
+  const activityLinks = githubActivityLinks(repository, period);
   const overdue = followUps.filter(pr => pr.stale_non_draft).length;
   const newcomers = followUps.filter(pr => pr.first_time_contributor);
   const priorityItems = [...newcomers, ...followUps.filter(pr => !pr.first_time_contributor)].slice(0, 5);
@@ -105,6 +116,7 @@ export function renderReport({ repository, period, snapshotAt, activity, followU
     `新建 Issue **${activity.new_issues}** 个，新建 PR **${activity.new_prs}** 个。`,
   ];
   if (activity.new_issues === 0 && activity.new_prs === 0) summary.push('本周没有新开的 Issue 或 PR。');
+  summary.push('', `[在 GitHub 核对新建 Issue](${activityLinks.issues}) · [在 GitHub 核对新建 PR](${activityLinks.prs})`);
   summary.push('', '## 待跟进 PR', '', `长期未更新的非草稿 PR **${overdue}** 个，首次贡献者的开放 PR **${newcomers.length}** 个，去重后 **${followUps.length}** 个。`);
   const details = followUps.length ? [
     '',
@@ -122,6 +134,7 @@ export function renderReport({ repository, period, snapshotAt, activity, followU
     snapshotAt: beijingTime(snapshotAt),
     firstContributorLabel,
     counts: { issues: activity.new_issues, prs: activity.new_prs, overdue, newcomers: newcomers.length },
+    activityLinks,
     priority: priorityItems.map(pr => pr.number),
     rows: followUps.map(pr => ({
       number: pr.number,
