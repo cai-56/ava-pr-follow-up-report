@@ -77,3 +77,14 @@
 2026 年 12 月 7 日核对 Raft Engine 优先清单。GitHub PR 详情在 #351、#318、#284 上给出 mergeable=false 和 mergeable_state=dirty。三条仍保留「未见正式人工审阅」的记录，并指出应先处理合并冲突，再确认审阅安排。 [#351 合并状态](https://api.github.com/repos/tikv/raft-engine/pulls/351) · [#318 合并状态](https://api.github.com/repos/tikv/raft-engine/pulls/318) · [#284 合并状态](https://api.github.com/repos/tikv/raft-engine/pulls/284)
 
 #417 的 mergeable=true，当前有人工批准和待审阅请求。#397 的 mergeable=true，原帖仍开放。两条保持各自的审阅建议。Avernet 当次返回 mergeable=null 的条目继续显示审阅建议，GitHub 的合并状态稍后才会算出。测试覆盖三类响应，以及审阅接口失败时仍保留已确认的冲突。 [#417 审批](https://github.com/tikv/raft-engine/pull/417#pullrequestreview-6202473922) · [#397 合并状态](https://api.github.com/repos/tikv/raft-engine/pulls/397) · [GitHub 合并状态说明](https://docs.github.com/en/rest/pulls/pulls#get-a-pull-request)
+
+## 12 月 8 日定时验收及计数更正
+
+北京时间 2026 年 12 月 8 日，默认分支的 `schedule` 事件成功完成 `report` 和 `deploy`。原始产物中 Avernet 的新增 Issue 为 0，而 GitHub 同期记录为 9 条。为工作流补上 `issues: read` 后，手动运行同一周期，测试、AVA 查询和 Pages 发布均成功。 [提前定时运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47906144937) · [修复 PR](https://github.com/cai-56/ava-pr-follow-up-report/pull/13) · [更正发布](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47966483270)
+
+复核窗口为北京时间 11 月 30 日 00:00（含）至 12 月 7 日 00:00（不含）。从公开页面读取发布数据，并用相同的时间窗独立查询 GitHub，两个仓库的统计均一致。
+
+| 仓库 | 新建 Issue（AVA / GitHub） | 新建 PR（AVA / GitHub） | GitHub 原始记录 |
+| --- | ---: | ---: | --- |
+| Avernet | 9 / 9 | 294 / 294 | [Issue](https://github.com/inclusionAI/Avernet/issues?q=is%3Aissue+created%3A2026-11-29T16%3A00%3A00Z..2026-12-06T15%3A59%3A59Z) · [PR](https://github.com/inclusionAI/Avernet/pulls?q=is%3Apr+created%3A2026-11-29T16%3A00%3A00Z..2026-12-06T15%3A59%3A59Z) |
+| Raft Engine | 0 / 0 | 1 / 1 | [Issue](https://github.com/tikv/raft-engine/issues?q=is%3Aissue+created%3A2026-11-29T16%3A00%3A00Z..2026-12-06T15%3A59%3A59Z) · [PR](https://github.com/tikv/raft-engine/pulls?q=is%3Apr+created%3A2026-11-29T16%3A00%3A00Z..2026-12-06T15%3A59%3A59Z) |

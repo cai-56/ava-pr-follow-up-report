@@ -10,7 +10,10 @@
 
 - [Avernet 周报](examples/avernet-2026-12-07.md) 展示实际运行结果。北京时间 11 月 30 日至 12 月 7 日新增 9 个 Issue 和 294 个 PR，可分别打开 [GitHub Issue 查询](https://github.com/inclusionAI/Avernet/issues?q=is%3Aissue+created%3A2026-11-29T16%3A00%3A00Z..2026-12-06T15%3A59%3A59Z) 和 [GitHub PR 查询](https://github.com/inclusionAI/Avernet/pulls?q=is%3Apr+created%3A2026-11-29T16%3A00%3A00Z..2026-12-06T15%3A59%3A59Z) 核对。 [成功运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47730045601)
 - [Raft Engine 周报](examples/raft-engine-2026-12-07.md) 用 `first_contributor_label=first-time-contributor` 实跑，可查看首次贡献者、草稿和同时命中两个条件的 PR。 [在线体验](https://cai-56.github.io/ava-pr-follow-up-report/?repo=raft-engine) · [成功运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47730044185)
+  在公开页查看 #417，可打开此前的人工批准和仍需一次 LGTM 的原帖，核对它为什么仍值得跟进。 [人工批准](https://github.com/tikv/raft-engine/pull/417#pullrequestreview-6202473922) · [PR 原帖](https://github.com/tikv/raft-engine/pull/417)
 - [空周 Markdown](examples/empty-week-2026-11-30.md) 保留原始 Actions 产物。用 `repository=cai-56/ava-pr-follow-up-report`、`week_end=2026-11-30` 可重跑这个历史周期。 [换库与空周运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47299081461)
+
+- 12 月 8 日的提前定时运行成功生成并发布了周报。发现 Avernet 的 Issue 漏计后，修复并手动重发同一统计周期，公开数据已与 GitHub 对账。 [提前定时运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47906144937) · [更正发布](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47966483270) · [对账记录](VERIFICATION.md#12-月-8-日定时验收及计数更正)
 
 ## 运行周报
 
