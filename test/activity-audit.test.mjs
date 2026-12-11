@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { verifyWeeklyActivity } from '../src/activity-audit.mjs';
+
+const repository = 'owner/project';
+const period = {
+  start: new Date('2026-11-29T16:00:00Z'),
+  end: new Date('2026-12-06T16:00:00Z'),
+};
+
+function activity(issues, prs) {
+  return {
+    new_issues: issues.length, issue_numbers: JSON.stringify(issues),
+    new_prs: prs.length, pr_numbers: JSON.stringify(prs),
+  };
+}
+
+function searchFixture(issues, prs) {
+  return async url => {
+    const q = url.searchParams.get('q');
+    const kind = q.includes('is:pr') ? 'pr' : 'issue';
+    const [first, last] = q.split('created:')[1].split('..').map(Date.parse);
+    const rows = (kind === 'pr' ? prs : issues).filter(row => row.time >= first && row.time <= last);
+    const page = Number(url.searchParams.get('page'));
+    const perPage = Number(url.searchParams.get('per_page'));
+    const items = rows.slice((page - 1) * perPage, page * perPage).map(row => ({
+      number: row.number,
+      repository_url: `https://api.github.com/repos/${repository}`,
+      created_at: new Date(row.time).toISOString(),
+      ...(kind === 'pr' ? { pull_request: {} } : {}),
+    }));
+    return Response.json({ total_count: rows.length, incomplete_results: false, items });
+  };
+}
+
+test('verifies exact numbers across search pages and respects the half-open period', async () => {
+  const prs = Array.from({ length: 101 }, (_, index) => ({ number: index + 2, time: +period.start }));
+  const fetchImpl = searchFixture([{ number: 1, time: +period.start }, { number: 103, time: +period.end }], prs);
+  const result = await verifyWeeklyActivity({
+    repository, period, activity: activity([1], prs.map(row => row.number).reverse()), fetchImpl,
+  });
+  assert.deepEqual(result.issues, { ava: [1], github: [1] });
+  assert.deepEqual(result.pullRequests, { ava: prs.map(row => row.number), github: prs.map(row => row.number) });
+});
+
+test('splits searches that would exceed GitHub’s result limit', async () => {
+  const middle = (+period.start + +period.end) / 2;
+  const prs = Array.from({ length: 1001 }, (_, index) => ({
+    number: index + 1,
+    time: index < 500 ? middle - 1000 : middle,
+  }));
+  const numbers = prs.map(row => row.number);
+  const result = await verifyWeeklyActivity({
+    repository, period, activity: activity([], numbers), fetchImpl: searchFixture([], prs),
+  });
+  assert.deepEqual(result.issues, { ava: [], github: [] });
+  assert.deepEqual(result.pullRequests, { ava: numbers, github: numbers });
+});
+
+test('rejects equal counts with different numbers', async () => {
+  const fetchImpl = searchFixture([{ number: 2, time: +period.start }], []);
+  await assert.rejects(verifyWeeklyActivity({ repository, period, activity: activity([1], []), fetchImpl }),
+    /AVA-only 1 \[1\], GitHub-only 1 \[2\]/);
+});
+
+test('rejects incomplete GitHub searches even in a zero-count week', async () => {
+  const fetchImpl = async () => Response.json({ total_count: 0, incomplete_results: true, items: [] });
+  await assert.rejects(verifyWeeklyActivity({ repository, period, activity: activity([], []), fetchImpl }),
+    /did not return a complete result/);
+});

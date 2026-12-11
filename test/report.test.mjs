@@ -142,12 +142,15 @@ test('executes both report SQL files in AVA at the time and state boundaries', a
     const escaped = withFollowUpParameters("SELECT '{{FIRST_CONTRIBUTOR_LABEL}}' AS label", period, snapshotAt, quotedLabel);
     assert.deepEqual((await ava.query(escaped)).data, [{ label: quotedLabel }]);
 
-    const weekFixture = `WITH issues(created_at) AS (
-      VALUES (TIMESTAMP '2026-11-22 15:59:59'), (TIMESTAMP '2026-11-22 16:00:00'), (TIMESTAMP '2026-11-29 16:00:00')
-    ), pull_requests(created_at) AS (VALUES (TIMESTAMP '2026-11-29 15:59:59')), `;
+    const weekFixture = `WITH issues(number, created_at) AS (
+      VALUES (1, TIMESTAMP '2026-11-22 15:59:59'), (2, TIMESTAMP '2026-11-22 16:00:00'),
+        (3, TIMESTAMP '2026-11-29 16:00:00')
+    ), pull_requests(number, created_at) AS (VALUES (4, TIMESTAMP '2026-11-29 15:59:59')), `;
     const activity = readFileSync(new URL('../weekly-activity.sql', import.meta.url), 'utf8')
       .replace('WITH week', `${weekFixture}week`);
-    assert.deepEqual((await ava.query(withWeekParameters(activity, period))).data, [{ new_issues: 1, new_prs: 1 }]);
+    assert.deepEqual((await ava.query(withWeekParameters(activity, period))).data, [
+      { new_issues: 1, new_prs: 1, issue_numbers: '[2]', pr_numbers: '[4]' },
+    ]);
   } finally {
     await ava.dispose();
   }
