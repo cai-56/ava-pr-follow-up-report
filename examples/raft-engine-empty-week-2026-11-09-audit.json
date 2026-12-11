@@ -1,0 +1,14 @@
+{
+  "repository": "tikv/raft-engine",
+  "periodStart": "2026-11-01T16:00:00.000Z",
+  "periodEndExclusive": "2026-11-08T16:00:00.000Z",
+  "verifiedAt": "2026-12-11T06:41:52.137Z",
+  "issues": {
+    "ava": [],
+    "github": []
+  },
+  "pullRequests": {
+    "ava": [],
+    "github": []
+  }
+}
