@@ -37,7 +37,7 @@
         <div class="report-links">
           <a id="run-link" class="utility" href="https://github.com/cai-56/ava-pr-follow-up-report/actions">运行记录 <span aria-hidden="true">↗</span></a>
           <a id="markdown-link" class="utility" href="reports/avernet.md" download>下载 Markdown <span aria-hidden="true">↓</span></a>
-          <a id="activity-audit-link" class="utility" download hidden>下载新增编号对账 <span aria-hidden="true">↓</span></a>
+          <a id="activity-audit-link" class="utility" download hidden>下载对账 JSON <span aria-hidden="true">↓</span></a>
           <a class="utility" href="reports/empty-week.md" download="empty-week-2026-11-30.md">下载空周样例 <span aria-hidden="true">↓</span></a>
         </div>
       </section>
@@ -65,6 +65,12 @@
         <div class="section-title"><h2 id="priority-heading">优先跟进</h2><a class="utility" href="#all-prs">查看完整清单 <span aria-hidden="true">↓</span></a></div>
         <ul id="priority" class="priority-list"></ul>
         <p id="priority-empty" class="notice" hidden>当前没有符合条件的待跟进 PR。</p>
+      </section>
+
+      <section id="weekly-merges" class="section" aria-labelledby="merge-heading" hidden>
+        <div class="section-title"><h2 id="merge-heading">本周合入</h2><a id="check-merged" class="utility">在 GitHub 核对 <span aria-hidden="true">↗</span></a></div>
+        <p id="merge-count" class="small"></p>
+        <ul id="recent-merges" class="list-sheet merged-list" aria-label="本周最近合入的 PR"></ul>
       </section>
 
       <section id="all-prs" class="section" aria-labelledby="all-heading">

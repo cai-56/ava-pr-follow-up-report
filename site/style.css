@@ -91,6 +91,7 @@ h2 { margin: 0; font-size: 1.25rem; letter-spacing: -.025em; }
 .table-head { border-bottom: 1px solid var(--line); color: var(--muted); font-size: .76rem; font-weight: 650; }
 .table-head span:last-child, .complete-row .age { text-align: right; }
 .complete-row + .complete-row { border-top: 1px solid #e1e9e1; }
+.merged-list .complete-row { grid-template-columns: minmax(0, 1fr) auto; }
 .complete-row .age small { display: block; margin-top: 4px; font-size: .71rem; }
 .notice { color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 15px; }
 .list-sheet .notice { margin: 0; border: 0; }

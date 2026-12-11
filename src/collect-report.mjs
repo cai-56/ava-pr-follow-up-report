@@ -38,14 +38,16 @@ export async function collectReport({ repository, period, firstContributorLabel 
     if (activity.truncated || followUps.truncated || activity.data.length !== 1) {
       throw new Error('AVA did not return complete report results.');
     }
+    const weeklyActivity = activity.data[0];
+    const mergedRecords = JSON.parse(weeklyActivity.merged_records);
     const priorityItems = selectPriority(followUps.data);
     const [activityAudit, reviews] = await Promise.all([
-      verifyWeeklyActivity({ repository, period, activity: activity.data[0], token }),
+      verifyWeeklyActivity({ repository, period, activity: weeklyActivity, mergedRecords, token }),
       collectPriorityReviews(repository, priorityItems, token),
     ]);
     return renderReport({
-      repository, period, snapshotAt, activity: activity.data[0], followUps: followUps.data,
-      firstContributorLabel, priorityItems, reviews, activityAudit,
+      repository, period, snapshotAt, activity: weeklyActivity, followUps: followUps.data,
+      firstContributorLabel, priorityItems, reviews, activityAudit, mergedRecords,
     });
   } finally {
     await ava.dispose();
