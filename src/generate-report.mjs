@@ -11,6 +11,7 @@ await mkdir('output', { recursive: true });
 await Promise.all([
   writeFile('output/report.md', markdown, 'utf8'),
   writeFile('output/report.json', JSON.stringify(data), 'utf8'),
+  writeFile('output/activity-audit.json', JSON.stringify(data.activityAudit, null, 2) + '\n', 'utf8'),
 ]);
 if (process.env.GITHUB_STEP_SUMMARY) {
   await appendFile(process.env.GITHUB_STEP_SUMMARY, `${summary}\n完整周报见本次运行的 \`weekly-pr-follow-up\` 产物。\n`, 'utf8');

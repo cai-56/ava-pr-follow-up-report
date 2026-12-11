@@ -16,7 +16,8 @@ const primary = process.env.DASHBOARD_REUSE_REPORT === '1'
   : null;
 
 const reports = await Promise.all(targets.map(async target => {
-  const reuse = primary?.repository.toLowerCase() === target.repository.toLowerCase()
+  const reuse = primary?.activityAudit
+    && primary.repository.toLowerCase() === target.repository.toLowerCase()
     && primary.firstContributorLabel === target.firstContributorLabel
     && primary.periodEnd === expectedEnd;
   const result = reuse
@@ -28,11 +29,14 @@ const reports = await Promise.all(targets.map(async target => {
 await mkdir('output/pages/reports', { recursive: true });
 await cp(new URL('../site', import.meta.url), 'output/pages', { recursive: true });
 await cp(new URL('../examples/empty-week-2026-11-30.md', import.meta.url), 'output/pages/reports/empty-week.md');
-await Promise.all(reports.map(({ target, markdown }) =>
-  writeFile(`output/pages/reports/${target.id}.md`, markdown, 'utf8')
-));
+await Promise.all(reports.flatMap(({ target, data, markdown }) => [
+  writeFile(`output/pages/reports/${target.id}.md`, markdown, 'utf8'),
+  writeFile(`output/pages/reports/${target.id}-activity-audit.json`, JSON.stringify(data.activityAudit, null, 2) + '\n', 'utf8'),
+]));
 await writeFile('output/pages/reports.json', JSON.stringify({
   runUrl,
-  reports: reports.map(({ target, data }) => ({ ...data, id: target.id, name: target.name })),
+  reports: reports.map(({ target, data: { activityAudit, ...data } }) => ({
+    ...data, id: target.id, name: target.name, activityAudited: Boolean(activityAudit),
+  })),
 }), 'utf8');
 console.log(`Wrote public snapshots for ${reports.map(({ target }) => target.repository).join(', ')}.`);

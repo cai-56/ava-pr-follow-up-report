@@ -113,6 +113,9 @@ function showReport(report) {
   element('period').textContent = report.periodStart.slice(0, 16) + ' → ' + report.periodEnd.slice(0, 16);
   element('snapshot').textContent = report.snapshotAt;
   element('markdown-link').href = 'reports/' + report.id + '.md';
+  const auditLink = element('activity-audit-link');
+  auditLink?.toggleAttribute('hidden', !report.activityAudited);
+  if (auditLink && report.activityAudited) auditLink.href = 'reports/' + report.id + '-activity-audit.json';
   for (const [key, count] of Object.entries(report.counts)) {
     element('count-' + key).textContent = numberFormat.format(count);
   }

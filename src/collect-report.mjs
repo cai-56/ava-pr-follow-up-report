@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { AVA } from '@antv/ava';
+import { verifyWeeklyActivity } from './activity-audit.mjs';
 import { collectPriorityReviews } from './review-status.mjs';
 import { renderReport, selectPriority, withFollowUpParameters, withWeekParameters } from './report.mjs';
 
@@ -38,10 +39,13 @@ export async function collectReport({ repository, period, firstContributorLabel 
       throw new Error('AVA did not return complete report results.');
     }
     const priorityItems = selectPriority(followUps.data);
-    const reviews = await collectPriorityReviews(repository, priorityItems, token);
+    const [activityAudit, reviews] = await Promise.all([
+      verifyWeeklyActivity({ repository, period, activity: activity.data[0], token }),
+      collectPriorityReviews(repository, priorityItems, token),
+    ]);
     return renderReport({
       repository, period, snapshotAt, activity: activity.data[0], followUps: followUps.data,
-      firstContributorLabel, priorityItems, reviews,
+      firstContributorLabel, priorityItems, reviews, activityAudit,
     });
   } finally {
     await ava.dispose();
