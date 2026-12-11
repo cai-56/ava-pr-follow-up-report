@@ -95,6 +95,36 @@ function renderList() {
   element('visible-count').textContent = '显示 ' + shown.length + ' / ' + matching.length + ' 条';
 }
 
+function showWeeklyHighlights(highlights = []) {
+  const section = element('weekly-highlights');
+  if (!section) return;
+  section.hidden = highlights.length === 0;
+  element('highlight-items').replaceChildren(...highlights.map(entry => {
+    const card = node('li', 'highlight-card');
+    const heading = node('h3', 'highlight-title');
+    heading.append(prLink({ ...entry, title: entry.heading }));
+    const details = node('dl', 'highlight-details');
+    const fields = [
+      ['改了什么', entry.change],
+      ['谁会受益', entry.impact],
+      ['验证范围', entry.validation],
+    ];
+    for (const [label, value] of fields) {
+      const field = node('div', 'highlight-fact');
+      field.append(node('dt', '', label), node('dd', '', value));
+      details.append(field);
+    }
+    const sources = node('div', 'review-evidence');
+    for (const source of entry.sources) {
+      const link = node('a', 'utility', source.label);
+      link.href = source.url;
+      sources.append(link);
+    }
+    card.append(heading, details, sources);
+    return card;
+  }));
+}
+
 function showWeeklyMerges(report) {
   const section = element('weekly-merges');
   if (!section) return;
@@ -164,6 +194,7 @@ function showReport(report) {
   const priority = report.priority.map(number => rowsByNumber.get(number));
   element('priority').replaceChildren(...priority.map(priorityRow));
   element('priority-empty').hidden = priority.length > 0;
+  showWeeklyHighlights(report.highlights);
   showWeeklyMerges(report);
   renderList();
 }
