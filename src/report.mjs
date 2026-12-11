@@ -127,9 +127,30 @@ function githubActivityLinks(repository, period) {
   };
 }
 
+function renderHighlightLines(repository, entries, headingLevel) {
+  return entries.flatMap(entry => [
+    '',
+    `${headingLevel} [#${entry.number} ${markdownCell(entry.heading)}](${pullRequestUrl(repository, entry)})`,
+    '',
+    `- **改了什么**　${markdownCell(entry.change)}`,
+    `- **谁会受益**　${markdownCell(entry.impact)}`,
+    `- **验证范围**　${markdownCell(entry.validation)}`,
+    `- ${entry.sources.map(source => `[${markdownCell(source.label)}](${source.url})`).join(' · ')}`,
+  ]);
+}
+
+export function renderHighlightsArchive(editions) {
+  const sections = editions.flatMap(edition => [
+    '',
+    `## ${markdownCell(edition.repository)} · ${markdownCell(edition.weekEnd)} 周报`,
+    ...renderHighlightLines(edition.repository, edition.entries, '###'),
+  ]);
+  return ['# 合入 PR 精选归档', '', '按北京时间的周报结束日查看。', ...sections, ''].join('\n');
+}
+
 export function renderReport({
   repository, period, snapshotAt, activity, followUps, firstContributorLabel = '',
-  priorityItems = selectPriority(followUps), reviews = new Map(), activityAudit, mergedRecords,
+  priorityItems = selectPriority(followUps), reviews = new Map(), activityAudit, mergedRecords, highlights = [],
 }) {
   const activityLinks = githubActivityLinks(repository, period);
   const weeklyMerged = mergedRecords && {
@@ -170,6 +191,7 @@ export function renderReport({
   if (activity.new_issues === 0 && activity.new_prs === 0) summary.push('本周没有新开的 Issue 或 PR。');
   if (activityAudit) summary.push('', '新增 Issue 和 PR 已按编号与 GitHub 对账。');
   summary.push('', `[在 GitHub 核对新建 Issue](${activityLinks.issues}) · [在 GitHub 核对新建 PR](${activityLinks.prs})`);
+  if (highlights.length) summary.push('', '### 本周值得看', ...renderHighlightLines(repository, highlights, '####'));
   if (weeklyMerged) {
     summary.push('', '### 本周合入', '');
     summary.push(weeklyMerged.count ? `本周合入 **${weeklyMerged.count}** 个 PR。` : '本周没有合入 PR。');
@@ -201,6 +223,7 @@ export function renderReport({
     currentWeek,
     activityLinks,
     ...(weeklyMerged ? { weeklyMerged } : {}),
+    ...(highlights.length ? { highlights: highlights.map(entry => ({ ...entry, url: pullRequestUrl(repository, entry) })) } : {}),
     ...(activityAudit ? { activityAudit } : {}),
     priority: priorityItems.map(pr => pr.number),
     rows: followUps.map(pr => ({

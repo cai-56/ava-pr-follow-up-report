@@ -1,0 +1,59 @@
+[
+  {
+    "repository": "inclusionAI/Avernet",
+    "weekEnd": "2026-12-07",
+    "entries": [
+      {
+        "number": 4864,
+        "heading": "在 Bot 聊天里查看工作流进度",
+        "change": "带运行引用的助手回执会显示只读卡片，列出运行状态、最近的节点尝试和耗时，并可打开同一次运行的详情。",
+        "impact": "从 Bot 聊天启动工作流的人可以留在对话里查看进度、定位需要检查的节点。运行期间卡片会刷新，结束后停止轮询。",
+        "validation": "作者在本地 Chromium 用模拟接口核验了宽屏、窄屏、状态切换和权限失效。卡片适用于携带 v1 运行引用的助手消息。",
+        "sources": [
+          {
+            "label": "运行卡片说明",
+            "url": "https://github.com/inclusionAI/Avernet/blob/75872db611732f16c7591f3e5e219f8ddf00e845/apps/frontend-nextgen/src/components/Workspace/WorkflowRunCard/README.md"
+          },
+          {
+            "label": "对话回归测试",
+            "url": "https://github.com/inclusionAI/Avernet/blob/75872db611732f16c7591f3e5e219f8ddf00e845/apps/frontend-nextgen/test/components/Workspace/WorkflowRunCard/ChatMessageList.workflowRun.test.tsx"
+          }
+        ]
+      },
+      {
+        "number": 4810,
+        "heading": "跨站接管时隔离旧的 Inbox 写入方",
+        "change": "分布式 BCS 增加按 Cell 路由和接管机制。Inbox 写入时检查当前授权和代际，拒绝使用过期授权的写入。",
+        "impact": "维护多站点 BCS 的运维团队在切换站点时，可以降低旧站点继续往同一 Inbox 写入的风险。",
+        "validation": "回归测试覆盖旧授权和授权撤销后的延迟写入。原帖的三站演练使用共享存储，独立站点复制和恢复时延仍待验证。",
+        "sources": [
+          {
+            "label": "Cell 运行说明",
+            "url": "https://github.com/inclusionAI/Avernet/blob/64dd26020d943ef9d2539dc9e48a3e56110d5a09/apps/bcs/crates/services/bcs-cell-runtime/README.md"
+          },
+          {
+            "label": "旧授权与延迟写入测试",
+            "url": "https://github.com/inclusionAI/Avernet/blob/64dd26020d943ef9d2539dc9e48a3e56110d5a09/apps/bcs/crates/services/bcs-dist-store/tests/cell_generation.rs"
+          }
+        ]
+      },
+      {
+        "number": 4770,
+        "heading": "AgentSwarm 可以复用已经配好的 Bot",
+        "change": "新增只读配置导出和「我的 Bot」选项。通过 API 提交 Bot 引用时，系统会展开配置并在运行详情记录来源 Bot。",
+        "impact": "搭建 AgentSwarm 的开发者可以沿用已经调好的 Bot，少手抄一遍模型、指令和能力配置，也能从运行详情追到配置来源。",
+        "validation": "原帖记录了本地模拟器的提交、来源查询和完成验证。导出清单的工作区仍引用源 Bot，依赖同引擎、同环境和设备绑定。",
+        "sources": [
+          {
+            "label": "配置导出及工作区约束",
+            "url": "https://github.com/inclusionAI/Avernet/blob/f005f72bdc7b5c0e71386d1700c0e85e149dac86/apps/backend/docs/bot-config-manifest/config-manifest-export.zh-CN.md"
+          },
+          {
+            "label": "提交与运行快照测试",
+            "url": "https://github.com/inclusionAI/Avernet/blob/f005f72bdc7b5c0e71386d1700c0e85e149dac86/apps/backend/tests/community/adapters/http/agentswarm/test_bot_ref_roster.py"
+          }
+        ]
+      }
+    ]
+  }
+]

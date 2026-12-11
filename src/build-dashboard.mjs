@@ -1,6 +1,7 @@
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { collectReport } from './collect-report.mjs';
-import { beijingTime, reportPeriod } from './report.mjs';
+import { beijingTime, renderHighlightsArchive, reportPeriod } from './report.mjs';
+import { readWeeklyHighlights } from './weekly-highlights.mjs';
 
 const targets = [
   { id: 'avernet', name: 'Avernet', repository: 'inclusionAI/Avernet', firstContributorLabel: '' },
@@ -29,6 +30,7 @@ const reports = await Promise.all(targets.map(async target => {
 await mkdir('output/pages/reports', { recursive: true });
 await cp(new URL('../site', import.meta.url), 'output/pages', { recursive: true });
 await cp(new URL('../examples/empty-week-2026-11-30.md', import.meta.url), 'output/pages/reports/empty-week.md');
+await writeFile('output/pages/reports/highlights.md', renderHighlightsArchive(await readWeeklyHighlights()), 'utf8');
 await Promise.all(reports.flatMap(({ target, data, markdown }) => [
   writeFile(`output/pages/reports/${target.id}.md`, markdown, 'utf8'),
   writeFile(`output/pages/reports/${target.id}-activity-audit.json`, JSON.stringify(data.activityAudit, null, 2) + '\n', 'utf8'),

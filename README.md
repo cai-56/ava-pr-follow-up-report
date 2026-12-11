@@ -8,6 +8,8 @@
 
 每次运行会在同一时间窗口独立查询 GitHub Search，逐项核对新增 Issue 和 PR 的编号，以及合入 PR 的编号和合入时间。核对通过后才发布周报。可从公开页面下载当前仓库的编号对账 JSON，也可在 Actions 的 `weekly-pr-follow-up` 产物中找到 `activity-audit.json`。
 
+「本周值得看」为已复核的合入 PR 附上改动、受影响的人和验证范围。每条精选限定仓库和周次，运行时对照已通过对账的合入编号，旧周次可从公开页的「精选归档」打开。
+
 ## 快速验收
 
 - [Avernet 周报](examples/avernet-2026-12-07.md) 展示实际运行结果。北京时间 11 月 30 日至 12 月 7 日新增 9 个 Issue 和 294 个 PR，可分别打开 [GitHub Issue 查询](https://github.com/inclusionAI/Avernet/issues?q=is%3Aissue+created%3A2026-11-29T16%3A00%3A00Z..2026-12-06T15%3A59%3A59Z) 和 [GitHub PR 查询](https://github.com/inclusionAI/Avernet/pulls?q=is%3Apr+created%3A2026-11-29T16%3A00%3A00Z..2026-12-06T15%3A59%3A59Z) 核对。 [成功运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47730045601)
