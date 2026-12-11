@@ -1,12 +1,12 @@
 # 给开源维护者的待跟进 PR 周报
 
-面向开源维护者的 [AVA #1131](https://github.com/antvis/AVA/issues/1131) 周报项目。以 `inclusionAI/Avernet` 为默认样例，查询最近一周的新建 Issue 和 PR，并列出仍应跟进的开放 PR。行动清单的每条记录均附 GitHub 原帖链接。
+面向开源维护者的 [AVA #1131](https://github.com/antvis/AVA/issues/1131) 周报项目。以 `inclusionAI/Avernet` 为默认样例，查询最近一周的新建 Issue、PR 和本周合入的 PR，并列出仍应跟进的开放 PR。行动清单的每条记录均附 GitHub 原帖链接。
 
 [打开公开周报](https://cai-56.github.io/ava-pr-follow-up-report/) 可在 Avernet 和 Raft Engine 两个公开仓库之间切换，查看前 5 条优先事项、筛出本期新关注的 PR，或按跟进原因、PR 编号、标题和作者检索完整清单。页面显示采集时间，数据来自最近一次成功发布的 AVA 查询快照。
 
 每期 Markdown、Actions 摘要和公开页面的新建 Issue／PR 指标均附 GitHub 对账入口。查询自动使用该期的仓库和时间窗口，点击即可查看所统计的记录。
 
-每次运行会在同一时间窗口独立查询 GitHub Search，将结果与 AVA SQL 的新增 Issue 和 PR 编号逐项核对。核对通过后才发布周报。可从公开页面下载当前仓库的编号对账 JSON，也可在 Actions 的 `weekly-pr-follow-up` 产物中找到 `activity-audit.json`。
+每次运行会在同一时间窗口独立查询 GitHub Search，逐项核对新增 Issue 和 PR 的编号，以及合入 PR 的编号和合入时间。核对通过后才发布周报。可从公开页面下载当前仓库的编号对账 JSON，也可在 Actions 的 `weekly-pr-follow-up` 产物中找到 `activity-audit.json`。
 
 ## 快速验收
 
@@ -43,7 +43,7 @@ npm run report
 
 ## 周期与输出
 
-统计周期采用北京时间上一个完整自然周，周一 00:00（含）到本周一 00:00（不含）。例如 2026 年 12 月 4 日手动运行，周期是 11 月 23 日 00:00 至 11 月 30 日 00:00，北京时间。对应 SQL 的 UTC 时间是 `2026-11-22 16:00:00` 至 `2026-11-29 16:00:00`。`weekly-activity.sql` 只统计窗口内新建的 Issue 和 PR，包含此后关闭的记录。
+统计周期采用北京时间上一个完整自然周，周一 00:00（含）到本周一 00:00（不含）。例如 2026 年 12 月 4 日手动运行，周期是 11 月 23 日 00:00 至 11 月 30 日 00:00，北京时间。对应 SQL 的 UTC 时间是 `2026-11-22 16:00:00` 至 `2026-11-29 16:00:00`。`weekly-activity.sql` 分别按创建时间统计新建 Issue 和 PR，按合入时间统计合入 PR。周报展示最近合入的最多五条及 GitHub 原帖，完整合入编号与时间在对账文件中。
 
 行动清单使用本次 AVA 采集的 GitHub 快照。以采集完成时的 UTC 时间计算静置天数，按完整 24 小时取整。周报同时标出统计周期与采集时间，历史周重跑时行动清单反映重跑时的开放记录。PR 在采集期间状态变化时，公开原帖上的状态也可能与快照不同。
 

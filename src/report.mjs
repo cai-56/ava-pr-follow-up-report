@@ -108,25 +108,40 @@ function renderRow(repository, pr, firstContributorLabel) {
   return `| [#${pr.number}](${pullRequestUrl(repository, pr)}) | ${markdownCell(pr.title)} | ${markdownCell(pr.author)} | ${markdownCell(pr.author_association)} | ${draft} | ${markdownCell(pr.created_at)} | ${markdownCell(pr.updated_at)} | ${pr.idle_days} | ${reasonsFor(pr, firstContributorLabel)} |`;
 }
 
-export function githubCreatedQualifier(start, end) {
+export function githubDateQualifier(event, start, end) {
   // GitHub's range includes its last second, while the report's end is exclusive.
   const firstSecond = start.toISOString().slice(0, 19) + 'Z';
   const lastSecond = new Date(end.getTime() - 1000).toISOString().slice(0, 19) + 'Z';
-  return `created:${firstSecond}..${lastSecond}`;
+  return `${event}:${firstSecond}..${lastSecond}`;
 }
 
 function githubActivityLinks(repository, period) {
-  const window = githubCreatedQualifier(period.start, period.end);
+  const created = githubDateQualifier('created', period.start, period.end);
+  const merged = githubDateQualifier('merged', period.start, period.end);
   const base = `https://github.com/${repository}`;
-  const search = (path, kind) => `${base}/${path}?${new URLSearchParams({ q: `is:${kind} ${window}` })}`;
-  return { issues: search('issues', 'issue'), prs: search('pulls', 'pr') };
+  const search = (path, q) => `${base}/${path}?${new URLSearchParams({ q })}`;
+  return {
+    issues: search('issues', `is:issue ${created}`),
+    prs: search('pulls', `is:pr ${created}`),
+    merged: search('pulls', `is:pr is:merged ${merged}`),
+  };
 }
 
 export function renderReport({
   repository, period, snapshotAt, activity, followUps, firstContributorLabel = '',
-  priorityItems = selectPriority(followUps), reviews = new Map(), activityAudit,
+  priorityItems = selectPriority(followUps), reviews = new Map(), activityAudit, mergedRecords,
 }) {
   const activityLinks = githubActivityLinks(repository, period);
+  const weeklyMerged = mergedRecords && {
+    count: mergedRecords.length,
+    recent: mergedRecords.slice(0, 5).map(pr => ({
+      number: pr.number,
+      title: pr.title ?? '标题未知',
+      url: pullRequestUrl(repository, pr),
+      mergedAt: beijingTime(new Date(pr.merged_at)),
+      mergedAtUtc: pr.merged_at,
+    })),
+  };
   const overdue = followUps.filter(pr => pr.stale_non_draft).length;
   const newcomers = followUps.filter(pr => pr.first_time_contributor).length;
   const currentWeek = {
@@ -155,6 +170,17 @@ export function renderReport({
   if (activity.new_issues === 0 && activity.new_prs === 0) summary.push('本周没有新开的 Issue 或 PR。');
   if (activityAudit) summary.push('', '新增 Issue 和 PR 已按编号与 GitHub 对账。');
   summary.push('', `[在 GitHub 核对新建 Issue](${activityLinks.issues}) · [在 GitHub 核对新建 PR](${activityLinks.prs})`);
+  if (weeklyMerged) {
+    summary.push('', '### 本周合入', '');
+    summary.push(weeklyMerged.count ? `本周合入 **${weeklyMerged.count}** 个 PR。` : '本周没有合入 PR。');
+    if (activityAudit?.mergedPullRequests) summary.push('合入记录已按 PR 编号和时间与 GitHub 对账。');
+    if (weeklyMerged.recent.length) {
+      if (weeklyMerged.count > weeklyMerged.recent.length) summary.push(`以下是最近合入的 ${weeklyMerged.recent.length} 条。`);
+      summary.push('', ...weeklyMerged.recent.map(pr =>
+        `- [#${pr.number}](${pr.url}) ${markdownCell(pr.title)} · ${pr.mergedAt}（北京时间）`));
+    }
+    summary.push('', `[在 GitHub 核对本周合入的 PR](${activityLinks.merged})`);
+  }
   summary.push('', '## 待跟进 PR', '', `长期未更新的非草稿 PR **${overdue}** 个，首次贡献者的开放 PR **${newcomers}** 个，去重后 **${followUps.length}** 个。`);
   const details = followUps.length ? [
     '',
@@ -174,6 +200,7 @@ export function renderReport({
     counts: { issues: activity.new_issues, prs: activity.new_prs, overdue, newcomers },
     currentWeek,
     activityLinks,
+    ...(weeklyMerged ? { weeklyMerged } : {}),
     ...(activityAudit ? { activityAudit } : {}),
     priority: priorityItems.map(pr => pr.number),
     rows: followUps.map(pr => ({

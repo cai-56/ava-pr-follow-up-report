@@ -27,6 +27,7 @@ test('renders a zero-activity week with or without a backlog', () => {
     snapshotAt,
     period: reportPeriod(snapshotAt),
     activity: { new_issues: 0, new_prs: 0 },
+    mergedRecords: [],
   };
   const { markdown: empty, data: { activityLinks, currentWeek } } = renderReport({ ...input, followUps: [] });
   assert.deepEqual(currentWeek, { reachedThreshold: 0, newcomerOpened: 0 });
@@ -39,6 +40,12 @@ test('renders a zero-activity week with or without a backlog', () => {
   assert.ok(empty.includes(activityLinks.issues));
   assert.ok(empty.includes(activityLinks.prs));
   assert.match(empty, /本周没有新开的 Issue 或 PR/);
+  assert.match(empty, /本周没有合入 PR/);
+  const mergeSearch = new URL(activityLinks.merged);
+  assert.equal(mergeSearch.searchParams.get('q'), 'is:pr is:merged merged:2026-11-22T16:00:00Z..2026-11-29T15:59:59Z');
+  assert.match(renderReport({ ...input, followUps: [], mergedRecords: [
+    { number: 41, title: 'Fix regression', merged_at: '2026-11-28T03:30:00Z' },
+  ] }).markdown, /本周合入 \*\*1\*\* 个 PR[\s\S]*\[#41\].*11:30:00/);
   assert.match(empty, /当前没有符合条件的待跟进 PR/);
   const pr = {
     number: 892, title: 'a | b\n<img>', html_url: 'https://example.com', author: 'chenxushao',
@@ -145,11 +152,18 @@ test('executes both report SQL files in AVA at the time and state boundaries', a
     const weekFixture = `WITH issues(number, created_at) AS (
       VALUES (1, TIMESTAMP '2026-11-22 15:59:59'), (2, TIMESTAMP '2026-11-22 16:00:00'),
         (3, TIMESTAMP '2026-11-29 16:00:00')
-    ), pull_requests(number, created_at) AS (VALUES (4, TIMESTAMP '2026-11-29 15:59:59')), `;
+    ), pull_requests(number, title, created_at, merged_at) AS (VALUES
+      (4, 'New PR', TIMESTAMP '2026-11-29 15:59:59', NULL),
+      (5, 'Merged at start', TIMESTAMP '2026-11-20', TIMESTAMP '2026-11-22 16:00:00'),
+      (6, 'Merged at end', TIMESTAMP '2026-11-20', TIMESTAMP '2026-11-29 16:00:00')
+    ), `;
     const activity = readFileSync(new URL('../weekly-activity.sql', import.meta.url), 'utf8')
       .replace('WITH week', `${weekFixture}week`);
     assert.deepEqual((await ava.query(withWeekParameters(activity, period))).data, [
-      { new_issues: 1, new_prs: 1, issue_numbers: '[2]', pr_numbers: '[4]' },
+      {
+        new_issues: 1, new_prs: 1, issue_numbers: '[2]', pr_numbers: '[4]', merged_prs: 1,
+        merged_records: '[{"number":5,"title":"Merged at start","merged_at":"2026-11-22T16:00:00Z"}]',
+      },
     ]);
   } finally {
     await ava.dispose();

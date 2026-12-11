@@ -95,6 +95,29 @@ function renderList() {
   element('visible-count').textContent = '显示 ' + shown.length + ' / ' + matching.length + ' 条';
 }
 
+function showWeeklyMerges(report) {
+  const section = element('weekly-merges');
+  if (!section) return;
+  const merges = report.weeklyMerged;
+  section.hidden = !merges;
+  if (!merges) return;
+
+  element('check-merged').href = report.activityLinks.merged;
+  const total = merges.count ? '共合入 ' + numberFormat.format(merges.count) + ' 个 PR。' : '本周没有合入 PR。';
+  const recent = merges.count > merges.recent.length ? '显示最近 ' + merges.recent.length + ' 条。' : '';
+  element('merge-count').textContent = total + recent;
+  const rows = element('recent-merges');
+  rows.hidden = merges.recent.length === 0;
+  rows.replaceChildren(...merges.recent.map(pr => {
+    const row = node('li', 'complete-row');
+    const time = node('time', 'age mono', pr.mergedAt.slice(0, 16));
+    time.dateTime = pr.mergedAtUtc;
+    time.title = '合入时间（北京时间）';
+    row.append(prLink(pr), time);
+    return row;
+  }));
+}
+
 function showReport(report) {
   current = report;
   filter = 'all';
@@ -141,6 +164,7 @@ function showReport(report) {
   const priority = report.priority.map(number => rowsByNumber.get(number));
   element('priority').replaceChildren(...priority.map(priorityRow));
   element('priority-empty').hidden = priority.length > 0;
+  showWeeklyMerges(report);
   renderList();
 }
 
