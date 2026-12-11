@@ -68,3 +68,20 @@ test('rejects incomplete GitHub searches even in a zero-count week', async () =>
   await assert.rejects(verifyWeeklyActivity({ repository, period, activity: activity([], []), fetchImpl }),
     /did not return a complete result/);
 });
+
+test('retries a transient search connection failure before publishing', async () => {
+  const tried = new Set();
+  const search = searchFixture([], []);
+  const fetchImpl = async url => {
+    const query = url.searchParams.get('q');
+    if (!tried.has(query)) {
+      tried.add(query);
+      throw new TypeError('fetch failed');
+    }
+    return search(url);
+  };
+  const result = await verifyWeeklyActivity({ repository, period, activity: activity([], []), fetchImpl });
+  assert.equal(tried.size, 2);
+  assert.deepEqual(result.issues, { ava: [], github: [] });
+  assert.deepEqual(result.pullRequests, { ava: [], github: [] });
+});

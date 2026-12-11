@@ -12,7 +12,12 @@ async function searchNumbers({ repository, kind, start, end, token, fetchImpl })
 
   async function readPage(page) {
     searchUrl.searchParams.set('page', String(page));
-    const response = await fetchImpl(searchUrl, { headers, signal: AbortSignal.timeout(15_000) });
+    const fetchPage = () => fetchImpl(searchUrl, { headers, signal: AbortSignal.timeout(15_000) });
+    const first = await fetchPage().catch(error => {
+      if (!(error instanceof TypeError) && error.name !== 'TimeoutError') throw error;
+      return null;
+    });
+    const response = !first || first.status >= 500 ? await fetchPage() : first;
     if (!response.ok) throw new Error(`GitHub search for ${repository} ${kind} returned HTTP ${response.status}.`);
     const result = await response.json();
     if (result.incomplete_results !== false || !Number.isSafeInteger(result.total_count)
