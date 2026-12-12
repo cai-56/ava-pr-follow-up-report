@@ -1,3 +1,5 @@
+import { buildOutcomes, describeOutcomes, pickNext } from './outcomes.mjs';
+
 const day = 24 * 60 * 60 * 1000;
 const beijingOffset = 8 * 60 * 60 * 1000;
 
@@ -99,7 +101,7 @@ function renderPriority(repository, pr, firstContributorLabel, review) {
   const line = `- [#${pr.number}](${pullRequestUrl(repository, pr)}) ${markdownCell(pr.title)} — **${reasonsFor(pr, firstContributorLabel)}**，静置 ${pr.idle_days} 天。`;
   if (!review) return line + suggestedAction(pr);
   const evidence = review.evidence.map(link => `[${link.label}](${link.url})`).join(' · ');
-  const blocker = review.blocker ? ` **${review.blocker}**。` : '';
+  const blocker = review.blocker ? ` **${review.blocker}**。` : review.mergePending ? ' 合并状态待确认。' : '';
   return `${line} **${review.status}**。${blocker}${markdownCell(review.action)} ${evidence}`;
 }
 
@@ -153,6 +155,22 @@ export function renderReport({
   priorityItems = selectPriority(followUps), reviews = new Map(), activityAudit, mergedRecords, highlights = [],
 }) {
   const activityLinks = githubActivityLinks(repository, period);
+  const outcomes = activityAudit && buildOutcomes(activityAudit, JSON.parse(activity.pr_records), mergedRecords);
+  const focus = pickNext(priorityItems, reviews);
+  const createdAt = new Date(activityAudit?.repositoryCreatedAt);
+  const coverage = createdAt > period.start
+    ? `仓库于 ${beijingTime(createdAt)}（北京时间）建立，本期只覆盖建仓后的时段。`
+    : '';
+  const brief = [];
+  if (coverage) brief.push(coverage, '');
+  if (outcomes) {
+    const { mergeText, snapshotText } = describeOutcomes(outcomes);
+    brief.push('## 新开 PR 去向', '', mergeText, '', snapshotText, '');
+    if (outcomes.groups.some(group => group.key === 'unverified')) {
+      brief.push('有 PR 的状态或时间未能在两次读取中核齐，已单列为「状态待核」。', '');
+    }
+  }
+  if (focus) brief.push(`**建议先看 [#${focus.number}](https://github.com/${repository}/pull/${focus.number})** · ${focus.reason}。${markdownCell(focus.action)}`, '');
   const weeklyMerged = mergedRecords && {
     count: mergedRecords.length,
     recent: mergedRecords.slice(0, 5).map(pr => ({
@@ -176,6 +194,7 @@ export function renderReport({
     `- 统计周期为 ${beijingTime(period.start)}（含）至 ${beijingTime(period.end)}（不含），北京时间。`,
     `- 开放 PR 快照采集完成于 ${beijingTime(snapshotAt)}（北京时间）。`,
     '',
+    ...brief,
     '## 优先跟进',
     '',
     `截至采集时仍开放的 PR 中，本期满 14 天未更新的非草稿 PR **${currentWeek.reachedThreshold}** 个，本期新开的首次贡献者 PR **${currentWeek.newcomerOpened}** 个。`,
@@ -189,7 +208,7 @@ export function renderReport({
     `新建 Issue **${activity.new_issues}** 个，新建 PR **${activity.new_prs}** 个。`,
   ];
   if (activity.new_issues === 0 && activity.new_prs === 0) summary.push('本周没有新开的 Issue 或 PR。');
-  if (activityAudit) summary.push('', '新增 Issue 和 PR 已按编号与 GitHub 对账。');
+  if (activityAudit) summary.push('', '新增 Issue 和 PR 已按编号和创建时间与 GitHub 对账。');
   summary.push('', `[在 GitHub 核对新建 Issue](${activityLinks.issues}) · [在 GitHub 核对新建 PR](${activityLinks.prs})`);
   if (highlights.length) summary.push('', '### 本周值得看', ...renderHighlightLines(repository, highlights, '####'));
   if (weeklyMerged) {
@@ -213,6 +232,16 @@ export function renderReport({
     '| --- | --- | --- | --- | --- | --- | --- | ---: | --- |',
     ...followUps.map(pr => renderRow(repository, pr, firstContributorLabel)),
   ] : [];
+  if (outcomes && (outcomes.opened || outcomes.merged)) {
+    details.push('', '## PR 去向明细', '',
+      '时间为北京时间。合入项显示合入时间，关闭未合入项显示关闭时间，其余显示创建时间。仍开放含草稿，不能据此判断是否收到过评审。');
+    for (const group of [...outcomes.groups, outcomes.earlier]) {
+      if (!group.items.length) continue;
+      details.push('', '<details>', `<summary>${group.label}（${group.items.length}）</summary>`, '',
+        ...group.items.map(item => `- [#${item.number}](${item.url}) ${markdownCell(item.title)} · ${beijingTime(new Date(item.time))}`),
+        '', '</details>');
+    }
+  }
   const data = {
     repository,
     periodStart: beijingTime(period.start),
@@ -222,6 +251,9 @@ export function renderReport({
     counts: { issues: activity.new_issues, prs: activity.new_prs, overdue, newcomers },
     currentWeek,
     activityLinks,
+    ...(coverage ? { coverage } : {}),
+    ...(focus ? { focus } : {}),
+    ...(outcomes ? { outcomes: { ...outcomes, ...describeOutcomes(outcomes) } } : {}),
     ...(weeklyMerged ? { weeklyMerged } : {}),
     ...(highlights.length ? { highlights: highlights.map(entry => ({ ...entry, url: pullRequestUrl(repository, entry) })) } : {}),
     ...(activityAudit ? { activityAudit } : {}),

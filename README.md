@@ -1,23 +1,30 @@
 # 给开源维护者的待跟进 PR 周报
 
-面向开源维护者的 [AVA #1131](https://github.com/antvis/AVA/issues/1131) 周报项目。以 `inclusionAI/Avernet` 为默认样例，查询最近一周的新建 Issue、PR 和本周合入的 PR，并列出仍应跟进的开放 PR。行动清单的每条记录均附 GitHub 原帖链接。
+[打开周报](https://cai-56.github.io/ava-pr-follow-up-report/) · [查看仍开放的新 PR](https://cai-56.github.io/ava-pr-follow-up-report/?repo=avernet&outcome=open#outcomes) · [试读首次贡献者案例](https://cai-56.github.io/ava-pr-follow-up-report/?repo=raft-engine) · [运行与离线核验](examples/verified/) · [手动生成](https://github.com/cai-56/ava-pr-follow-up-report/actions/workflows/weekly-report.yml)
 
-[打开公开周报](https://cai-56.github.io/ava-pr-follow-up-report/) 可在 Avernet 和 Raft Engine 两个公开仓库之间切换，查看前 5 条优先事项、筛出本期新关注的 PR，或按跟进原因、PR 编号、标题和作者检索完整清单。页面显示采集时间，数据来自最近一次成功发布的 AVA 查询快照。
+维护者周一接手仓库时，先看新 PR 去向，再决定跟进哪一条。周报通过 [AVA 的 GitHub 数据源](https://ava.antv.vision/zh/documentation/data/online-services/github/)执行[周活动 SQL](weekly-activity.sql) 和[待跟进 SQL](follow-up.sql)。GitHub Actions 每周一北京时间 09:30 计划运行，也能手动换仓。公开页免登录，显示最近成功采集的快照。
 
-每期 Markdown、Actions 摘要和公开页面的新建 Issue／PR 指标均附 GitHub 对账入口。查询自动使用该期的仓库和时间窗口，点击即可查看所统计的记录。
+## 读一份真实周报
 
-每次运行会在同一时间窗口独立查询 GitHub Search，逐项核对新增 Issue 和 PR 的编号，以及合入 PR 的编号和合入时间。核对通过后才发布周报。可从公开页面下载当前仓库的编号对账 JSON，也可在 Actions 的 `weekly-pr-follow-up` 产物中找到 `activity-audit.json`。
+[Avernet 这期](examples/verified/avernet/report.md)在北京时间 2026 年 11 月 30 日至 12 月 7 日新开 **294** 条 PR、合入 **212** 条。按编号求交，**197** 条在当周新开并合入，其余 **15** 条合入来自更早的提交。因此 212 ÷ 294 不能表示这批新 PR 的当周合入比例。
 
-「本周值得看」为已复核的合入 PR 附上改动、受影响的人和验证范围。每条精选限定仓库和周次，运行时对照已通过对账的合入编号，旧周次可从公开页的「精选归档」打开。
+| 12 月 12 日采集时，这 294 条 PR 去了哪里？ | 数量 | 原帖示例 |
+|---|---:|---|
+| 仍开放，可能已有评审 | 57 | [#4612](https://github.com/inclusionAI/Avernet/pull/4612) |
+| 当周合入 | 197 | [#4572](https://github.com/inclusionAI/Avernet/pull/4572) |
+| 周后合入 | 13 | [#4623](https://github.com/inclusionAI/Avernet/pull/4623) |
+| 关闭未合入 | 27 | [#4590](https://github.com/inclusionAI/Avernet/pull/4590) |
 
-## 快速验收
+点击公开页去向图下的非零数字可列出该组原帖，复制地址即可分享当前仓库和分组。链接跟随每期更新，复核上表请用[当次对账文件](examples/verified/avernet/activity-audit.json)和[运行记录](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/48981629321)。
 
-- [Avernet 周报](examples/avernet-2026-12-07.md) 展示实际运行结果。北京时间 11 月 30 日至 12 月 7 日新增 9 个 Issue 和 294 个 PR，可分别打开 [GitHub Issue 查询](https://github.com/inclusionAI/Avernet/issues?q=is%3Aissue+created%3A2026-11-29T16%3A00%3A00Z..2026-12-06T15%3A59%3A59Z) 和 [GitHub PR 查询](https://github.com/inclusionAI/Avernet/pulls?q=is%3Apr+created%3A2026-11-29T16%3A00%3A00Z..2026-12-06T15%3A59%3A59Z) 核对。 [成功运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47730045601)
-- [Raft Engine 周报](examples/raft-engine-2026-12-07.md) 用 `first_contributor_label=first-time-contributor` 实跑，可查看首次贡献者、草稿和同时命中两个条件的 PR。 [在线体验](https://cai-56.github.io/ava-pr-follow-up-report/?repo=raft-engine) · [成功运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47730044185)
-  在公开页查看 #417，可打开此前的人工批准和仍需一次 LGTM 的原帖，核对它为什么仍值得跟进。 [人工批准](https://github.com/tikv/raft-engine/pull/417#pullrequestreview-6202473922) · [PR 原帖](https://github.com/tikv/raft-engine/pull/417)
-- Raft Engine 在北京时间 2026 年 11 月 2 日至 11 月 9 日的新增 Issue 和 PR 均为 0。运行仍生成了 15 条待跟进开放 PR 的快照。用 `repository=tikv/raft-engine`、`week_end=2026-11-09`、`first_contributor_label=first-time-contributor` 可复跑。 [零新增周报](examples/raft-engine-empty-week-2026-11-09.md) · [编号对账](examples/raft-engine-empty-week-2026-11-09-audit.json) · [成功运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/48730245123) · [清单也为空的样例](examples/empty-week-2026-11-30.md)
+**先看哪一条？** 当次 Avernet 五条优先项中，前面三条已确认有合并冲突。[#4064](https://github.com/inclusionAI/Avernet/pull/4064) 已请求审阅，值得先确认首轮安排。换到 [Raft Engine](examples/verified/raft/report.md)，首次贡献者的 [#417](https://github.com/tikv/raft-engine/pull/417) 已有[人工批准](https://github.com/tikv/raft-engine/pull/417#pullrequestreview-6311319313)，采集时仍带 `needs-1-more-lgtm` 标签，需要确认谁能补充审阅。
 
-- 12 月 8 日的提前定时运行成功生成并发布了周报。发现 Avernet 的 Issue 漏计后，修复并手动重发同一统计周期，公开数据已与 GitHub 对账。 [提前定时运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47906144937) · [更正发布](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47966483270) · [对账记录](VERIFICATION.md#12-月-8-日定时验收及计数更正)
+### 快速复核
+
+- [antvis/AVA 实跑](examples/verified/ava/report.md)只改仓库名即可复用。10 条新 PR 中有 3 条仍开放，未达到长期未更新或首次贡献者筛选条件，行动清单为空。
+- [真实空周](examples/verified/empty/report.md)用 `tikv/raft-engine`、`week_end=2026-11-09` 和 `first_contributor_label=first-time-contributor`。新增 Issue、PR 和合入均为 0，采集时仍有 15 条去重后的待跟进记录。[建仓前的窗口](examples/verified/pre/report.md)单独说明，不报零。
+- 克隆仓库后可直接运行 `node --test test/receipts.test.mjs`，无需令牌、网络或安装依赖。该命令校验五次 Actions 的文件摘要并从事件明细复算分类。重新读取 GitHub 请按下节运行。
+- [提前定时运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/47906144937)验证了自动触发。首轮 Issue 漏计的原因和[更正记录](VERIFICATION.md#12-月-8-日定时验收及计数更正)保留在验证文档。
 
 ## 运行周报
 
@@ -29,8 +36,6 @@
 - 勾选 `publish_dashboard` 会手动刷新公开页面上的两个示例仓库。公开页面使用最近一个完整自然周和当次采集的开放 PR 快照。任意仓库的报告都可单独生成至 Actions 产物。
 
 定时运行是每周一北京时间 09:30（UTC 01:30）。运行页面的 Summary 显示计数，Artifacts 中的 `weekly-pr-follow-up` 包含完整 `report.md`。 [Workflow](.github/workflows/weekly-report.yml)
-
-首轮验证见[Avernet 首期周报](examples/avernet-2026-11-30.md)。
 
 本地需要 Node.js 22.13 或更高版本。安装依赖后运行 `npm test` 和 `npm run report`，周报写入 `output/report.md`。
 
@@ -60,11 +65,18 @@ npm run report
 
 前 5 条在 AVA 筛选后通过 GitHub 的 PR 与 Reviews 接口补充审阅状态、建议和原帖证据。正式审阅以其他人类用户提交的 Review 为准。审阅请求和审批记录分别展示，旧提交上的审批单独标明。
 
-GitHub 确认开放且非草稿的 PR 存在合并冲突时，周报保留审阅状态，将下一步改为先处理冲突，并附上 GitHub 合并状态链接。GitHub 仍在计算合并状态时，周报沿用审阅建议。审阅与合并信息读取于 AVA 快照之后。若审阅数据无法完整读取，该项标记为「审阅状态待核实」，并保留原帖链接。
+GitHub 确认开放且非草稿的 PR 存在合并冲突时，周报保留审阅状态，将下一步改为先处理冲突，并附上 GitHub 合并状态链接。GitHub 还在计算合并状态时，周报稍后再读一次。仍无结论就标明待确认。审阅与合并信息读取于 AVA 快照之后。若审阅数据无法完整读取，该项标记为「审阅状态待核实」，并保留原帖链接。
 
 完整清单先列长期未更新项，再按更新时间由早到晚、PR 编号升序排列。记录同时满足两项时保留一行并显示两个命中原因。通过仓库标签命中时，报告会注明标签名。仅有作者关系 `NONE` 或未知关系的 PR 需要具备已配置的标签才能命中首次贡献者条件。
 
 报告头包含仓库名、统计周期、采集时间及新建 Issue／PR 数。清单输出 PR 编号和标题、GitHub 原帖链接、作者、作者关系、草稿状态、创建时间、最后更新时间、完整静置天数及命中原因。`html_url` 缺失时用已验证的仓库名和编号组成 PR 链接，其他可空字段显示「未知」。成功查询但周期计数均为零时显示「本周没有新开的 Issue 或 PR」，仍生成待跟进快照。如果两个行动筛选均为空，显示「当前没有符合条件的待跟进 PR」。加载、执行失败或结果被截断时让任务失败，并保留错误供重跑。
+
+## 如何判定去向和优先项
+
+- 新增 Issue、新增 PR 和合入 PR 都用同一时间窗独立读取 GitHub Search，按编号和事件时间逐条核对。分页不完整、编号或时间不符会阻止发布。当前仓库的对账 JSON 可从公开页下载，也保存在 Actions 的 `weekly-pr-follow-up` 产物中。
+- 新开 PR 按采集时读取到的状态分组。已合入用 `merged_at` 与周一截点比较。仍开放含草稿。关闭未合入使用当前关闭时间，无法还原全部关闭和重开过程。若 AVA 与 Search 读到的状态或相关时间有差异，保留核对过的创建事件，并把去向单列为「状态待核」。仓库在周中建立时标出建仓时间。
+- 「建议先看」从前五条里选一条。跳过已关闭、已合入和审阅待核的项。先看本期新开的首次贡献者 PR，然后优先有明确审阅请求或修改意见、合并状态已返回且未确认冲突的 PR，再看已确认冲突的项，最后按原顺序选择。没有合适项时隐藏建议。工具只读，不代替维护者发评论或分派工作。
+- 「本周值得看」的解读和来源限定仓库、周次与已对账合入编号。换周后不沿用旧解读，可从[精选归档](https://cai-56.github.io/ava-pr-follow-up-report/reports/highlights.md)查阅。自动统计和跟进建议每期独立生成。
 
 ## 查询与验证
 

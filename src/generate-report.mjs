@@ -16,4 +16,6 @@ await Promise.all([
 if (process.env.GITHUB_STEP_SUMMARY) {
   await appendFile(process.env.GITHUB_STEP_SUMMARY, `${summary}\n完整周报见本次运行的 \`weekly-pr-follow-up\` 产物。\n`, 'utf8');
 }
-console.log(`Wrote output/report.md and output/report.json with ${data.rows.length} follow-up items.`);
+console.log(data.rows
+  ? `Wrote output/report.md and output/report.json with ${data.rows.length} follow-up items.`
+  : 'This period predates the repository. Wrote a coverage notice without activity counts.');

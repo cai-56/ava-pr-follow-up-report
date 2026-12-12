@@ -1,10 +1,21 @@
-# 2026 年 12 月 4 日查询验证
+# 周报验证记录
+
+## 2026 年 12 月 12 日 · 同周新开与合入
+
+[五次 Actions 原始产物和复核方法](examples/verified/)覆盖三个公开仓库的同周报告、真实空周和建仓前窗口。新增 Issue 和 PR 对账同时检查编号和创建时间。合入对账继续检查编号和合入时间。四类去向按每一条新 PR 的状态和事件时间计算，前五项中另选一条显示可执行的下一步。
+
+以 [Avernet](examples/verified/avernet/report.md) 为例，2026 年 11 月 30 日至 12 月 7 日（北京时间，结束时刻不含）共有 294 条新建记录，其中 197 条当期合入。另有 15 条合入来自更早提交，包括 [#3997](https://github.com/inclusionAI/Avernet/pull/3997)。12 月 12 日的未关闭数量仅对应当时的采集快照。
+
+**修正空周口径。** 早期测试使用的本仓库于 12 月 4 日建立。11 月 30 日结束的窗口没有覆盖仓库存续时间。旧文件仅作为流程调试记录，空周验收请用 [Raft Engine 11 月 2 日至 9 日](examples/verified/empty/report.md)。公开页原空周下载地址已指向该样例。
+
+## 2026 年 12 月 4 日 · 首轮查询验证
+
 
 环境为 Node.js `22.23.1`、`@antv/ava@4.0.6`、AVA 的 `github` 数据源和 `duckdb-sql` 引擎。源配置使用统计周期起点前一秒作为 `since`。GitHub 原记录使用原帖或公开 API 独立核对。
 
 ## 数据表
 
-用 `ava schema` 实际读到 `issues` 和 `pull_requests`。两表均以 `number` 为主键，`number` 为 `INTEGER`，`title`、`author` 和 `html_url` 为 `VARCHAR`，`state` 为含 `closed`、`open` 的枚举，`author_association` 为含 `FIRST_TIMER` 和 `FIRST_TIME_CONTRIBUTOR` 的枚举，`author_is_bot` 为 `BOOLEAN`，`created_at` 和 `updated_at` 为 UTC `TIMESTAMP`。`pull_requests.is_draft` 为可空 `BOOLEAN`。两份 SQL 只使用这些已确认的列。 [AVA GitHub 数据源](https://ava.antv.vision/zh/documentation/data/online-services/github/)
+用 `ava schema` 实际读到 `issues` 和 `pull_requests`。两表均以 `number` 为主键，`number` 为 `INTEGER`，`title`、`author` 和 `html_url` 为 `VARCHAR`，`state` 为含 `closed`、`open` 的枚举，`author_association` 为含 `FIRST_TIMER` 和 `FIRST_TIME_CONTRIBUTOR` 的枚举，`author_is_bot` 为 `BOOLEAN`，`created_at` 和 `updated_at` 为 UTC `TIMESTAMP`。`pull_requests.is_draft` 为可空 `BOOLEAN`。这些是首轮使用的字段。后续运行也使用了标签、关闭和合入时间。 [AVA GitHub 数据源](https://ava.antv.vision/zh/documentation/data/online-services/github/)
 
 ## `inclusionAI/Avernet` 首个样例
 
