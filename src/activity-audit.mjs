@@ -52,7 +52,9 @@ async function searchActivity({ repository, kind, start, end, token, fetchImpl }
         || !(timestamp >= start.getTime() && timestamp < end.getTime())) {
         throw new Error(`GitHub search returned an unexpected or duplicate ${kind} for ${repository}.`);
       }
-      records.set(item.number, timestamp);
+      records.set(item.number, {
+        timestamp, state: item.state, mergedAt: item.pull_request?.merged_at, closedAt: item.closed_at,
+      });
     }
   }
 
@@ -66,47 +68,74 @@ async function searchActivity({ repository, kind, start, end, token, fetchImpl }
   return [...records];
 }
 
-async function reconcile({ repository, period, kind, ava, count, expectedTimes, token, fetchImpl }) {
-  if (!Array.isArray(ava) || ava.length !== count || new Set(ava).size !== count
+// A PR can change between AVA's read and Search. Keep the verified creation
+// event, but do not assign a current outcome to a disagreement.
+function checkOutcome(row, github, end) {
+  const { state, mergedAt, closedAt } = row;
+  if (state === github.state && mergedAt === github.mergedAt && closedAt === github.closedAt) {
+    if (state === 'open' && mergedAt === null && closedAt === null) {
+      return { outcome: 'open' };
+    }
+    if (state === 'closed' && Date.parse(closedAt) >= github.timestamp) {
+      if (mergedAt === null) return { outcome: 'closed', closedAt };
+      if (Date.parse(mergedAt) >= github.timestamp) {
+        return { outcome: Date.parse(mergedAt) < +end ? 'sameWeek' : 'later', mergedAt };
+      }
+    }
+  }
+  return { outcome: 'unverified' };
+}
+
+async function reconcile({ repository, period, kind, rows, count, token, fetchImpl }) {
+  const source = new Map(rows.map(row => [row.number, row]));
+  const ava = [...source.keys()];
+  if (rows.length !== count || source.size !== count
     || ava.some(number => !Number.isSafeInteger(number) || number <= 0)) {
     throw new Error(`AVA count and record numbers differ for ${repository} ${kind}.`);
   }
   const githubRows = await searchActivity({ repository, kind, ...period, token, fetchImpl });
   const githubByNumber = new Map(githubRows);
   const github = [...githubByNumber.keys()];
-  const avaSet = new Set(ava);
   if (githubByNumber.size !== githubRows.length) throw new Error(`GitHub search returned duplicate ${kind} numbers for ${repository}.`);
   const avaOnly = ava.filter(number => !githubByNumber.has(number));
-  const githubOnly = github.filter(number => !avaSet.has(number));
+  const githubOnly = github.filter(number => !source.has(number));
   if (avaOnly.length || githubOnly.length) {
     const preview = numbers => numbers.slice(0, 12).join(', ') || 'none';
     throw new Error(`Weekly activity mismatch for ${repository} ${kind}: AVA-only ${avaOnly.length} [${preview(avaOnly)}], GitHub-only ${githubOnly.length} [${preview(githubOnly)}].`);
   }
   const byNumber = (a, b) => a - b;
-  const comparison = { ava: ava.sort(byNumber), github: github.sort(byNumber) };
-  if (!expectedTimes) return comparison;
-  const events = comparison.ava.map(number => {
-    const avaTime = expectedTimes.get(number);
-    const githubTime = githubByNumber.get(number);
-    if (avaTime !== githubTime) throw new Error(`Weekly merge time mismatch for ${repository} #${number}.`);
-    return { number, mergedAt: new Date(githubTime).toISOString() };
+  const isMerge = kind === 'merged PR';
+  const events = ava.sort(byNumber).map(number => {
+    const row = source.get(number);
+    const reference = githubByNumber.get(number);
+    if (Date.parse(isMerge ? row.merged_at : row.createdAt) !== reference.timestamp) {
+      throw new Error(`Weekly ${isMerge ? 'merge' : 'creation'} time mismatch for ${repository} #${number}.`);
+    }
+    const time = new Date(reference.timestamp).toISOString();
+    if (isMerge) return { number, mergedAt: time };
+    return {
+      number, createdAt: time,
+      ...(kind === 'pr' ? checkOutcome(row, reference, period.end) : {}),
+    };
   });
-  return { ...comparison, events };
+  return { ava, github: github.sort(byNumber), events };
 }
 
 export async function verifyWeeklyActivity({ repository, period, activity, mergedRecords, token, fetchImpl = fetch }) {
   const options = { repository, period, token, fetchImpl };
   const [issues, pullRequests, mergedPullRequests] = await Promise.all([
-    reconcile({ ...options, kind: 'issue', ava: JSON.parse(activity.issue_numbers), count: activity.new_issues }),
-    reconcile({ ...options, kind: 'pr', ava: JSON.parse(activity.pr_numbers), count: activity.new_prs }),
-    reconcile({
-      ...options,
-      kind: 'merged PR',
-      ava: mergedRecords.map(row => row.number),
-      count: activity.merged_prs,
-      expectedTimes: new Map(mergedRecords.map(row => [row.number, Date.parse(row.merged_at)])),
-    }),
+    reconcile({ ...options, kind: 'issue', rows: JSON.parse(activity.issue_records), count: activity.new_issues }),
+    reconcile({ ...options, kind: 'pr', rows: JSON.parse(activity.pr_records), count: activity.new_prs }),
+    reconcile({ ...options, kind: 'merged PR', rows: mergedRecords, count: activity.merged_prs }),
   ]);
+  const merged = new Map(mergedPullRequests.events.map(entry => [entry.number, Date.parse(entry.mergedAt)]));
+  for (const event of pullRequests.events) {
+    if (event.outcome === 'unverified') continue;
+    if (merged.has(event.number) !== (event.outcome === 'sameWeek')
+      || (event.outcome === 'sameWeek' && merged.get(event.number) !== Date.parse(event.mergedAt))) {
+      throw new Error(`Weekly PR outcome disagrees with merges for ${repository} #${event.number}.`);
+    }
+  }
   return {
     repository,
     periodStart: period.start.toISOString(),

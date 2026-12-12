@@ -44,6 +44,7 @@ function priorityRow(pr) {
   if (pr.review) {
     const state = node('p', 'review-state', pr.review.status);
     if (pr.review.blocker) state.append(document.createTextNode(' · ' + pr.review.blocker));
+    if (pr.review.mergePending) state.append(document.createTextNode(' · 合并状态待确认'));
     body.append(state);
   }
   body.append(node('p', 'action', pr.action));
@@ -148,7 +149,109 @@ function showWeeklyMerges(report) {
   }));
 }
 
-function showReport(report) {
+const bjClock = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+
+function selectOutcome(key, updateUrl = true) {
+  const data = current.outcomes;
+  const group = data && [...data.groups, data.earlier].find(g => g.key === key && g.items.length);
+  for (const button of document.querySelectorAll('[data-outcome]')) {
+    button.setAttribute('aria-expanded', String(button.dataset.outcome === group?.key));
+  }
+  element('outcome-detail').hidden = !group;
+  const list = element('outcome-list');
+  list.replaceChildren();
+  if (group) {
+    element('outcome-title').textContent = group.label + ' · ' + group.items.length + ' 条 PR';
+    const verb = ({ open: '创建', closed: '关闭', unverified: '创建' })[key] || '合入';
+    const note = key === 'open' ? '开放含草稿，可能已有评审。' : '';
+    element('outcome-caption').textContent = note + '时间为' + verb + '时间（北京时间）。';
+    for (const pr of group.items) {
+      const line = node('li', 'complete-row');
+      const time = node('time', 'age mono', bjClock.format(new Date(pr.time)));
+      time.dateTime = pr.time;
+      time.title = pr.time;
+      line.append(prLink(pr), time);
+      list.append(line);
+    }
+    list.scrollTop = 0;
+  }
+  if (updateUrl) {
+    const url = new URL(location.href);
+    url.searchParams.set('repo', current.id);
+    if (group) url.searchParams.set('outcome', key);
+    else url.searchParams.delete('outcome');
+    url.hash = 'outcomes';
+    history.replaceState(null, '', url);
+    if (group && element('outcome-title').getBoundingClientRect().top > innerHeight - 160) {
+      element('outcome-detail').scrollIntoView({ block: 'nearest' });
+    }
+  }
+}
+
+function showDigest(report, rowsByNumber, initialOutcome) {
+  const { outcomes, focus, coverage, weeklyMerged } = report;
+  element('coverage').hidden = !coverage;
+  element('coverage').textContent = coverage || '';
+  element('merged-metric').hidden = !weeklyMerged;
+  element('metric-merged').textContent = numberFormat.format(weeklyMerged?.count ?? 0);
+  element('outcomes').hidden = !outcomes && !focus;
+  element('outcome-panel').hidden = !outcomes;
+  element('focus-panel').hidden = !focus;
+  if (focus) {
+    const pr = rowsByNumber.get(focus.number);
+    const body = element('focus-body');
+    body.replaceChildren(prLink(pr), node('p', 'focus-reason', focus.reason), node('p', 'focus-action', focus.action));
+    const evidence = node('div', 'review-evidence');
+    for (const source of pr.review.evidence) {
+      const link = node('a', 'utility', source.label + ' ↗');
+      link.href = source.url;
+      evidence.append(link);
+    }
+    body.append(evidence);
+  }
+  if (!outcomes) return;
+  element('outcome-heading').textContent = outcomes.opened
+    ? '本周新开的 ' + numberFormat.format(outcomes.opened) + ' 条 PR 去了哪里？' : '本周 PR 动态';
+  element('merge-explainer').textContent = outcomes.mergeText + (outcomes.opened ? '' : '本周没有新开的 PR。');
+  element('outcome-warning').hidden = !outcomes.groups.some(g => g.key === 'unverified');
+  const bar = element('outcome-bar');
+  const choices = element('outcome-choices');
+  const earlier = element('earlier-choice');
+  bar.replaceChildren();
+  choices.replaceChildren();
+  earlier.replaceChildren();
+  bar.hidden = outcomes.opened === 0;
+  element('outcome-panel').querySelector('.outcome-meta span').hidden = !outcomes.opened;
+  for (const group of [...outcomes.groups, outcomes.earlier]) {
+    const count = group.items.length;
+    const previous = group.key === 'earlier';
+    if (previous && !count) continue;
+    const button = node('button', 'choice tone-' + group.key);
+    button.type = 'button';
+    button.dataset.outcome = group.key;
+    button.disabled = !count;
+    button.setAttribute('aria-controls', 'outcome-detail');
+    button.addEventListener('click', () =>
+      selectOutcome(button.getAttribute('aria-expanded') === 'true' ? null : group.key));
+    if (previous) {
+      button.textContent = '查看往周提交的 ' + count + ' 条';
+      earlier.append(button);
+    } else {
+      if (count) {
+        const part = node('span', 'tone-' + group.key);
+        part.style.flexGrow = count;
+        bar.append(part);
+      }
+      button.append(node('span', '', group.label), node('strong', 'mono', numberFormat.format(count)));
+      choices.append(button);
+    }
+  }
+  selectOutcome(initialOutcome, false);
+}
+
+function showReport(report, initialOutcome) {
   current = report;
   filter = 'all';
   limit = pageSize;
@@ -191,6 +294,7 @@ function showReport(report) {
     if (count !== undefined) metric.textContent = label + ' ' + numberFormat.format(count) + ' 个';
   }
   const rowsByNumber = new Map(report.rows.map(pr => [pr.number, pr]));
+  showDigest(report, rowsByNumber, initialOutcome);
   const priority = report.priority.map(number => rowsByNumber.get(number));
   element('priority').replaceChildren(...priority.map(priorityRow));
   element('priority-empty').hidden = priority.length > 0;
@@ -214,6 +318,8 @@ async function start() {
         showReport(report);
         const url = new URL(location.href);
         url.searchParams.set('repo', report.id);
+        url.searchParams.delete('outcome');
+        url.hash = '';
         history.replaceState(null, '', url);
       });
       element('repositories').append(button);
@@ -233,10 +339,17 @@ async function start() {
       limit += pageSize;
       renderList();
     });
-    showReport(reports.find(report => report.id === requested) ?? reports[0]);
+    element('collapse-outcome').addEventListener('click', () => {
+      const active = document.querySelector('[data-outcome][aria-expanded="true"]');
+      selectOutcome(null);
+      active?.focus();
+    });
+    showReport(reports.find(report => report.id === requested) ?? reports[0], new URLSearchParams(location.search).get('outcome'));
     element('repositories').hidden = false;
     element('report').hidden = false;
     element('load-status').hidden = true;
+    const anchor = element(location.hash.slice(1));
+    if (anchor && !anchor.hidden) anchor.scrollIntoView();
   } catch (error) {
     console.error(error);
     const fallback = node('a', '', '查看公开 Markdown 样例');

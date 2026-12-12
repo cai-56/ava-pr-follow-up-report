@@ -18,8 +18,10 @@
   </header>
   <main id="main" class="shell">
     <section class="intro" aria-labelledby="page-title">
-      <h1 id="page-title">待跟进 PR 周报</h1>
-      <p class="intro-note">每次查看一个公开仓库。每周一 09:30（北京时间）计划更新，也可通过 Actions 手动生成。</p>
+      <div>
+        <h1 id="page-title">待跟进 PR 周报</h1>
+        <p class="intro-note">每周一 09:30（北京时间）计划更新<span>，也可通过 Actions 手动生成</span>。</p>
+      </div>
       <div id="repositories" class="segmented repo-switch" role="group" aria-label="选择公开仓库" hidden></div>
     </section>
     <p id="load-status" class="notice" role="status">正在读取最近发布的周报…</p>
@@ -39,9 +41,10 @@
           <a class="utility" href="reports/highlights.md">精选归档 <span aria-hidden="true">↗</span></a>
           <a id="markdown-link" class="utility" href="reports/avernet.md" download>下载 Markdown <span aria-hidden="true">↓</span></a>
           <a id="activity-audit-link" class="utility" download hidden>下载对账 JSON <span aria-hidden="true">↓</span></a>
-          <a class="utility" href="reports/empty-week.md" download="empty-week-2026-11-30.md">下载空周样例 <span aria-hidden="true">↓</span></a>
+          <a class="utility" href="reports/empty-week.md" download="raft-engine-empty-week-2026-11-09.md">真实空周样例 <span aria-hidden="true">↓</span></a>
         </div>
       </section>
+      <p class="notice" id="coverage" hidden></p>
 
       <dl class="metrics" aria-label="本期指标">
         <div class="metric warning">
@@ -60,10 +63,41 @@
           <dt>新建 PR</dt><dd id="count-prs">–</dd>
           <dd class="metric-check" hidden><a id="check-prs" class="utility" aria-label="在 GitHub 核对新建 PR">在 GitHub 核对 <span aria-hidden="true">↗</span></a></dd>
         </div>
+        <div class="metric" id="merged-metric">
+          <dt>本周合入 PR</dt><dd id="metric-merged">–</dd>
+          <dd class="metric-check"><a class="utility" href="#weekly-merges">查看合入记录 ↓</a></dd>
+        </div>
       </dl>
+
+      <section class="digest" id="outcomes" aria-label="本期速览">
+        <div class="outcome-panel" id="outcome-panel">
+          <h2 id="outcome-heading">本周新开的 PR</h2>
+          <p id="merge-explainer"></p>
+          <div id="outcome-bar" class="outcome-bar" aria-hidden="true"></div>
+          <div id="outcome-choices" role="group" aria-label="按去向查看 PR 原帖"></div>
+          <div class="outcome-meta">
+            <span>按采集时状态分组，点数字看原帖</span>
+            <span id="earlier-choice"></span>
+          </div>
+          <p id="outcome-warning" class="small" hidden>两次读取未核齐的状态已单列，未计入其他分组。</p>
+        </div>
+        <aside class="focus-panel" id="focus-panel" aria-labelledby="focus-heading" hidden>
+          <h2 id="focus-heading">建议先看</h2>
+          <div id="focus-body"></div>
+        </aside>
+        <div id="outcome-detail" class="outcome-detail" hidden>
+          <div class="section-title">
+            <h3 id="outcome-title" aria-live="polite"></h3>
+            <button type="button" id="collapse-outcome">收起 ↑</button>
+          </div>
+          <p class="small" id="outcome-caption"></p>
+          <ul id="outcome-list" tabindex="0" class="list-sheet merged-list" aria-labelledby="outcome-title"></ul>
+        </div>
+      </section>
 
       <section class="section" aria-labelledby="priority-heading">
         <div class="section-title"><h2 id="priority-heading">优先跟进</h2><a class="utility" href="#all-prs">查看完整清单 <span aria-hidden="true">↓</span></a></div>
+        <p class="small" id="priority-explainer">从所有开放 PR 中筛选，包含往周提交的 PR。审阅和冲突状态以原帖为准。</p>
         <ul id="priority" class="priority-list"></ul>
         <p id="priority-empty" class="notice" hidden>当前没有符合条件的待跟进 PR。</p>
       </section>

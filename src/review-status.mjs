@@ -1,3 +1,5 @@
+import { setTimeout as delay } from 'node:timers/promises';
+
 const completedStates = new Set(['APPROVED', 'CHANGES_REQUESTED', 'COMMENTED', 'DISMISSED']);
 const timeoutMs = 8000;
 const maxReviewPages = 3;
@@ -75,12 +77,15 @@ export function evaluateReviewState(base, pull, reviews) {
   }
 
   const approval = decisions.findLast(review => review.state === 'APPROVED' && onHead(review));
-  if (approval && requested) {
-    const needsOneMore = pull.labels?.some(label => label.name === 'needs-1-more-lgtm');
+  const needsOneMore = pull.labels?.some(label => label.name === 'needs-1-more-lgtm');
+  if (approval && (requested || needsOneMore)) {
     const action = needsOneMore
-      ? `原帖标记还需 1 次 LGTM。查看审阅请求（${requested}）。`
+      ? '原帖标记还需 1 次 LGTM。' + (requested
+        ? `查看审阅请求（${requested}）。`
+        : '当前未列出审阅人，请确认由谁补充审阅。')
       : `查看审阅请求（${requested}），确认是否还需补充评审。`;
-    return guidance('已有人工批准，仍待审阅', action, reviewSource(base, approval, '人工批准'), requestSource);
+    const evidence = needsOneMore ? source('原帖 LGTM 标签', base) : requestSource;
+    return guidance('已有人工批准，仍待审阅', action, reviewSource(base, approval, '人工批准'), evidence);
   }
   if (approval) {
     return guidance('已有人工批准', '核对仓库的其他合入条件。', reviewSource(base, approval, '人工批准'));
@@ -124,7 +129,16 @@ async function readReviews(api, headers, request) {
   throw new Error('审阅记录超过读取页数上限');
 }
 
-export async function collectPriorityReviews(repository, priority, token, request = fetch) {
+// GitHub may return null on the first read while computing mergeability.
+async function readPull(api, headers, request, wait) {
+  const first = await readGitHub(api, headers, request);
+  const pull = first.payload;
+  if (pull?.state !== 'open' || pull.draft || pull.mergeable !== null) return first;
+  await wait(1500);
+  return readGitHub(api, headers, request).catch(() => first);
+}
+
+export async function collectPriorityReviews(repository, priority, token, request = fetch, wait = delay) {
   const headers = {
     Accept: 'application/vnd.github+json',
     'User-Agent': 'ava-pr-follow-up-report',
@@ -135,7 +149,7 @@ export async function collectPriorityReviews(repository, priority, token, reques
     const api = `https://api.github.com/repos/${repository}/pulls/${number}`;
     try {
       const [details, reviewLog] = await Promise.allSettled([
-        readGitHub(api, headers, request),
+        readPull(api, headers, request, wait),
         readReviews(api, headers, request),
       ]);
       if (details.status === 'rejected') throw details.reason;
@@ -149,6 +163,9 @@ export async function collectPriorityReviews(repository, priority, token, reques
       }
       const reviews = reviewLog.status === 'fulfilled' ? reviewLog.value : null;
       const review = evaluateReviewState(base, pull, reviews);
+      if (pull.state === 'open' && !pull.draft && pull.mergeable == null) {
+        review.mergePending = true;
+      }
       return [number, withConfirmedConflict(review, pull, api)];
     } catch (error) {
       console.warn(`无法补充 ${repository}#${number} 的审阅状态。 ${error.message}`);

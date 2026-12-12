@@ -92,7 +92,7 @@ test('prioritizes confirmed conflicts and keeps review evidence independent', as
     }
     return Response.json(openPull({ number, ...cases[number] }));
   };
-  const result = await collectPriorityReviews('owner/project', Object.keys(cases).map(number => ({ number: Number(number) })), '', request);
+  const result = await collectPriorityReviews('owner/project', Object.keys(cases).map(number => ({ number: Number(number) })), '', request, async () => {});
   assert.equal(result.get(17).status, '已有人工批准');
   assert.equal(result.get(17).blocker, '存在合并冲突');
   assert.match(result.get(17).action, /先在原帖定位冲突/);
@@ -100,6 +100,7 @@ test('prioritizes confirmed conflicts and keeps review evidence independent', as
     base + '#pullrequestreview-401', 'https://api.github.com/repos/owner/project/pulls/17',
   ]);
   assert.equal(result.get(18).blocker, undefined);
+  assert.equal(result.get(18).mergePending, true);
   assert.equal(result.get(19).blocker, undefined);
   assert.equal(result.get(20).status, '审阅状态待核实');
   assert.equal(result.get(20).blocker, '存在合并冲突');

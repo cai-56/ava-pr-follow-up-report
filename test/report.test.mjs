@@ -152,16 +152,20 @@ test('executes both report SQL files in AVA at the time and state boundaries', a
     const weekFixture = `WITH issues(number, created_at) AS (
       VALUES (1, TIMESTAMP '2026-11-22 15:59:59'), (2, TIMESTAMP '2026-11-22 16:00:00'),
         (3, TIMESTAMP '2026-11-29 16:00:00')
-    ), pull_requests(number, title, created_at, merged_at) AS (VALUES
+    ), raw_prs(number, title, created_at, merged_at) AS (VALUES
       (4, 'New PR', TIMESTAMP '2026-11-29 15:59:59', NULL),
       (5, 'Merged at start', TIMESTAMP '2026-11-20', TIMESTAMP '2026-11-22 16:00:00'),
       (6, 'Merged at end', TIMESTAMP '2026-11-20', TIMESTAMP '2026-11-29 16:00:00')
+    ), pull_requests AS (
+      SELECT *, CASE WHEN merged_at IS NULL THEN 'open' ELSE 'closed' END AS state, merged_at AS closed_at FROM raw_prs
     ), `;
     const activity = readFileSync(new URL('../weekly-activity.sql', import.meta.url), 'utf8')
       .replace('WITH week', `${weekFixture}week`);
     assert.deepEqual((await ava.query(withWeekParameters(activity, period))).data, [
       {
-        new_issues: 1, new_prs: 1, issue_numbers: '[2]', pr_numbers: '[4]', merged_prs: 1,
+        new_issues: 1, new_prs: 1, merged_prs: 1,
+        issue_records: '[{"number":2,"createdAt":"2026-11-22T16:00:00Z"}]',
+        pr_records: '[{"number":4,"title":"New PR","createdAt":"2026-11-29T15:59:59Z","state":"open","closedAt":null,"mergedAt":null}]',
         merged_records: '[{"number":5,"title":"Merged at start","merged_at":"2026-11-22T16:00:00Z"}]',
       },
     ]);

@@ -29,7 +29,8 @@ const reports = await Promise.all(targets.map(async target => {
 
 await mkdir('output/pages/reports', { recursive: true });
 await cp(new URL('../site', import.meta.url), 'output/pages', { recursive: true });
-await cp(new URL('../examples/empty-week-2026-11-30.md', import.meta.url), 'output/pages/reports/empty-week.md');
+await cp(new URL('../examples/raft-engine-empty-week-2026-11-09.md', import.meta.url), 'output/pages/reports/empty-week.md');
+await cp(new URL('../examples/raft-engine-empty-week-2026-11-09-audit.json', import.meta.url), 'output/pages/reports/empty-week-audit.json');
 await writeFile('output/pages/reports/highlights.md', renderHighlightsArchive(await readWeeklyHighlights()), 'utf8');
 await Promise.all(reports.flatMap(({ target, data, markdown }) => [
   writeFile(`output/pages/reports/${target.id}.md`, markdown, 'utf8'),
