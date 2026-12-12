@@ -1,0 +1,50 @@
+{
+  "commit": "c508f8bc6d8daa6d2b6b2503de0e1e6c050d300a",
+  "samples": {
+    "avernet": {
+      "id": 16620320451,
+      "run": 48981629321,
+      "digest": "sha256:6e2bf5284e58c5574d470ab9672a47a0aa361a4407f7246f75f5907bc3976935",
+      "files": {
+        "report.md": "ce1a3f8bf1e140c4f9725d73070d5c0d6bf1fb8ade540599453be31e3d1f9d44",
+        "activity-audit.json": "6ced5219bbbb5a1dc62de1047aba93576263839a587155224e67cda07a14488d"
+      }
+    },
+    "ava": {
+      "id": 16620150962,
+      "run": 48981702992,
+      "digest": "sha256:68906404957e0c3570cffa4ae8dc82dc473168349a32fac00456f61d132cbf64",
+      "files": {
+        "report.md": "89c0917597296cd78a6bd726aa48821446d16824af290c8020d87105c6e4730d",
+        "activity-audit.json": "81d030b45f0275e9a3d7a84d3426e15dd20d150a75e19c939a144bae32359bff"
+      }
+    },
+    "empty": {
+      "id": 16619860778,
+      "run": 48981670097,
+      "digest": "sha256:9a2217d83477b788ce038c75f116986e33493ff28882bf2314e541a504d09686",
+      "files": {
+        "report.md": "1b36298b9dabd70b4f7a6fe955ae7db2b9a80bcff2581b11f53cd2b221363f3d",
+        "activity-audit.json": "18182bb1e678dc62e37bac8d22025f1c0e07684ae5dfd90c5f063a9a9211e58e"
+      }
+    },
+    "raft": {
+      "id": 16618804871,
+      "run": 48981693616,
+      "digest": "sha256:506399d9d9c59ad80d3709a12eb3f4fdb3c112f3db8593d2e64fd57e6aea9156",
+      "files": {
+        "report.md": "3c15a7f9897cbe8eb8ca9b01de95243045d9c5b8210e98c4776dcb9c015cd3f2",
+        "activity-audit.json": "ce27adeabadd8dd00b55f21815bf6ee0f0f615af7327d3ae4a1dbfc9fa76ba0c"
+      }
+    },
+    "pre": {
+      "id": 16619124521,
+      "run": 48981679694,
+      "digest": "sha256:7f62f64a55e34de264c7f71b4b8a622a7b7538642c88df54df7d9f0b0e057c9a",
+      "files": {
+        "report.md": "959a42f8f54e2af69540f1129eb81f554a2930777b39820d81587ade7cd2ef97",
+        "activity-audit.json": "c2989fe65e074996ed6de4f46ca23d3201bb4646043aa89548669394ba55a92a"
+      }
+    }
+  }
+}
