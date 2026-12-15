@@ -4,7 +4,13 @@
 
 维护者周一接手仓库时，先看新 PR 去向，再决定跟进哪一条。周报通过 [AVA 的 GitHub 数据源](https://ava.antv.vision/zh/documentation/data/online-services/github/)执行[周活动 SQL](weekly-activity.sql) 和[待跟进 SQL](follow-up.sql)。GitHub Actions 每周一北京时间 09:30 计划运行，也能手动换仓。公开页免登录，显示最近成功采集的快照。
 
-## 12 月 14 日刊 · 定时发布归档
+## [历期周报](https://cai-56.github.io/ava-pr-follow-up-report/archive/)
+
+首页打开就能读到两个仓库的统计周期、三项活动数字和优先跟进建议。交互版载入后可以切换仓库和筛选 PR。网络较慢、脚本被拦截或数据请求失败时，摘要、原帖链接和下载入口仍可使用。
+
+每个刊期都有固定地址。可对照 [12 月 7 日刊](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-07/) 和 [12 月 14 日刊](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-14/)，查看两周的合入构成、维护建议与精选解读。刊期是统计截止日，采集和发布时间另列。
+
+### 12 月 14 日刊 · 定时发布归档
 
 [阅读两库周报](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-14/) · [三条精选 PR 解读](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-14/#weekly-highlights) · [下载原始归档 ZIP](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-14/AVA-1131-weekly-2026-12-14.zip) · [逐条复核](archive/2026-12-14/)
 
@@ -44,6 +50,8 @@
 - 勾选 `publish_dashboard` 会手动刷新公开页面上的两个示例仓库。公开页面使用最近一个完整自然周和当次采集的开放 PR 快照。任意仓库的报告都可单独生成至 Actions 产物。
 
 定时运行是每周一北京时间 09:30（UTC 01:30）。运行页面的 Summary 显示计数，Artifacts 中的 `weekly-pr-follow-up` 包含完整 `report.md`。 [Workflow](.github/workflows/weekly-report.yml)
+
+本项目的公开站点从 [weekly-archive 数据分支](https://github.com/cai-56/ava-pr-follow-up-report/tree/weekly-archive/weeks) 读取旧刊。每个新刊期首次成功部署后，独立的 `retain` 任务追加当期两份 Markdown、对账 JSON、发布快照、来源说明、ZIP 和 SHA-256 清单。同周再次发布只刷新首页，历史解读可随校订更新。读取历史数据或核验失败会阻止发布。只有归档任务需要写入本仓库，查询任务仍为只读。单独换仓生成周报无需数据分支。
 
 本地需要 Node.js 22.13 或更高版本。安装依赖后运行 `npm test` 和 `npm run report`，周报写入 `output/report.md`。
 

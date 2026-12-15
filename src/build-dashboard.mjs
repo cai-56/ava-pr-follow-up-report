@@ -1,13 +1,10 @@
-import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { appendFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { collectReport } from './collect-report.mjs';
 import { beijingTime, renderHighlightsArchive, reportPeriod } from './report.mjs';
 import { readWeeklyHighlights } from './weekly-highlights.mjs';
-import { publishArchive } from './publish-archive.mjs';
+import { publishArchive, publishHome } from './publish-archive.mjs';
+import { targets } from './weekly-snapshots.mjs';
 
-const targets = [
-  { id: 'avernet', name: 'Avernet', repository: 'inclusionAI/Avernet', firstContributorLabel: '' },
-  { id: 'raft-engine', name: 'Raft Engine', repository: 'tikv/raft-engine', firstContributorLabel: 'first-time-contributor' },
-];
 const period = reportPeriod(new Date());
 const expectedEnd = beijingTime(period.end);
 const project = 'https://github.com/cai-56/ava-pr-follow-up-report';
@@ -34,15 +31,25 @@ await cp(new URL('../examples/verified/empty/report.md', import.meta.url), 'outp
 await cp(new URL('../examples/verified/empty/activity-audit.json', import.meta.url), 'output/pages/reports/empty-week-audit.json');
 const editions = await readWeeklyHighlights();
 await writeFile('output/pages/reports/highlights.md', renderHighlightsArchive(editions), 'utf8');
-await publishArchive('output/pages', editions);
 await Promise.all(reports.flatMap(({ target, data, markdown }) => [
   writeFile(`output/pages/reports/${target.id}.md`, markdown, 'utf8'),
   writeFile(`output/pages/reports/${target.id}-activity-audit.json`, JSON.stringify(data.activityAudit, null, 2) + '\n', 'utf8'),
 ]));
-await writeFile('output/pages/reports.json', JSON.stringify({
+const dashboard = {
   runUrl,
   reports: reports.map(({ target, data: { activityAudit, ...data } }) => ({
     ...data, id: target.id, name: target.name, activityAudited: Boolean(activityAudit),
   })),
-}), 'utf8');
+};
+await writeFile('output/pages/reports.json', JSON.stringify(dashboard), 'utf8');
+const { dates, additions } = await publishArchive('output/pages', editions, {
+  history: process.env.ARCHIVE_HISTORY,
+  pending: process.env.ARCHIVE_PENDING,
+  event: process.env.GITHUB_EVENT_NAME,
+});
+await publishHome('output/pages', dashboard, dates);
+console.log('Published editions:', dates.join(', '), 'to persist:', additions.join(', ') || 'none');
+if (process.env.GITHUB_OUTPUT) {
+  await appendFile(process.env.GITHUB_OUTPUT, `new_editions=${additions.length > 0}\n`);
+}
 console.log(`Wrote public snapshots for ${reports.map(({ target }) => target.repository).join(', ')}.`);

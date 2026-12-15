@@ -117,7 +117,7 @@ export function githubDateQualifier(event, start, end) {
   return `${event}:${firstSecond}..${lastSecond}`;
 }
 
-function githubActivityLinks(repository, period) {
+export function githubActivityLinks(repository, period) {
   const created = githubDateQualifier('created', period.start, period.end);
   const merged = githubDateQualifier('merged', period.start, period.end);
   const base = `https://github.com/${repository}`;

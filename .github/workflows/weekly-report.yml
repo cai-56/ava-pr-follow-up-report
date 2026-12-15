@@ -24,7 +24,8 @@ on:
 
 concurrency:
   group: ${{ (github.event_name == 'schedule' || inputs.publish_dashboard) && 'weekly-report-pages' || format('weekly-report-{0}', github.run_id) }}
-  cancel-in-progress: true
+  # Let a Pages deployment finish saving its dated files before the next refresh.
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -37,6 +38,8 @@ jobs:
     timeout-minutes: 10
     outputs:
       pages_ready: ${{ steps.pages_artifact.outcome == 'success' }}
+      new_editions: ${{ steps.build_pages.outputs.new_editions }}
+      archive_attempt: ${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -61,13 +64,30 @@ jobs:
             output/report.md
             output/activity-audit.json
           if-no-files-found: error
+      - name: Read previously published editions
+        id: history
+        if: ${{ github.repository == 'cai-56/ava-pr-follow-up-report' && github.ref_name == github.event.repository.default_branch && (github.event_name == 'schedule' || inputs.publish_dashboard) }}
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: weekly-archive
+          path: output/history
+          persist-credentials: false
       - name: Build the public dashboard
         id: build_pages
-        if: ${{ github.repository == 'cai-56/ava-pr-follow-up-report' && github.ref_name == github.event.repository.default_branch && (github.event_name == 'schedule' || inputs.publish_dashboard) }}
+        if: ${{ steps.history.outcome == 'success' }}
         run: npm run dashboard
         env:
           GITHUB_TOKEN: ${{ github.token }}
           DASHBOARD_REUSE_REPORT: '1'
+          ARCHIVE_HISTORY: output/history/weeks
+          ARCHIVE_PENDING: output/new-weeks
+      - name: Stage new dated files for retention
+        if: ${{ steps.build_pages.outputs.new_editions == 'true' }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: new-weeks-${{ github.run_attempt }}
+          path: output/new-weeks/
+          if-no-files-found: error
       - name: Upload the Pages site
         id: pages_artifact
         if: ${{ steps.build_pages.outcome == 'success' }}
@@ -89,3 +109,41 @@ jobs:
       - name: Deploy the public dashboard
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+
+  retain:
+    needs: [report, deploy]
+    if: ${{ needs.report.outputs.new_editions == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: weekly-archive
+      - name: Append only previously unseen weeks
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BATCH: new-weeks-${{ needs.report.outputs.archive_attempt }}
+        run: |
+          set -euo pipefail
+          batch="$RUNNER_TEMP/new-weeks"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$BATCH" --dir "$batch"
+          for src in "$batch"/*; do
+            week=$(basename "$src")
+            [[ "$week" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ && -d "$src" ]]
+            if [[ -e "weeks/$week" ]]; then
+              diff -qr "$src" "weeks/$week"
+              continue
+            fi
+            (cd "$src" && sha256sum -c SHA256SUMS.txt)
+            cp -R "$src" "weeks/$week"
+            git add -- "weeks/$week"
+          done
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Archive published weeks from run $GITHUB_RUN_ID"
+            git push origin HEAD:refs/heads/weekly-archive
+          fi

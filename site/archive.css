@@ -34,6 +34,27 @@
 .archive .pr-number { font-size: .95rem; }
 .archive .review-evidence { margin-top: 12px; gap: 8px 18px; }
 .archive .review-evidence .utility { font-size: .83rem; }
+.archive-repo { display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.archive-repo .lead-action { flex: 1; }
+.lead-action a { font-weight: 700; }
+.week-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); margin-top: 28px; padding: 20px 0; font-size: .88rem; }
+.week-list { list-style: none; margin: 20px 0 0; padding: 0; }
+.week-item { display: grid; grid-template-columns: 180px 1fr; gap: 12px 24px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); padding: 22px; margin-bottom: 14px; }
+.week-stamp { border-right: 1px solid var(--line); }
+.week-stamp h2 { margin: 9px 0 7px; font-size: 1.28rem; }
+.week-stamp h2 a { text-decoration: none; }
+.week-stamp h2 a:hover { text-decoration: underline; }
+.week-stamp p { margin: 0; }
+.week-summary { align-self: center; font-size: .9rem; line-height: 1.65; overflow-wrap: anywhere; }
+.week-summary p { margin: 0 0 6px; }
+.week-summary strong { display: inline-block; width: 105px; }
+.week-feature { display: inline-block; font-weight: 650; margin-top: 4px; }
+@media (max-width: 680px) {
+  .week-item { grid-template-columns: minmax(0, 1fr); padding: 15px; }
+  .week-stamp { border: none; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+  .week-summary { font-size: .81rem; }
+  .week-summary strong { display: block; }
+}
 @media (max-width: 850px) {
   .archive-cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .archive-repo, .archive .highlight-card { padding: 15px; }

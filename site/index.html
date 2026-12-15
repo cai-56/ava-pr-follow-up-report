@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="由 AVA 生成的开源仓库 PR 跟进周报">
   <title>待跟进 PR 周报 · AVA</title>
-  <link rel="stylesheet" href="style.css">
+  <!-- styles -->
   <script src="dashboard.js" defer></script>
 </head>
 <body>
@@ -14,7 +14,7 @@
     <div class="masthead-inner">
       <a class="brand" href="./" aria-label="AVA 周报首页"><span class="brand-mark" aria-hidden="true">A</span>AVA 周报</a>
       <nav class="masthead-links" aria-label="周报导航">
-        <a class="utility" href="archive/2026-12-14/">12 月 14 日归档</a>
+        <a class="utility" href="archive/">历期周报</a>
         <a class="utility" href="https://github.com/cai-56/ava-pr-follow-up-report">项目源码 <span aria-hidden="true">↗</span></a>
       </nav>
     </div>
@@ -27,8 +27,7 @@
       </div>
       <div id="repositories" class="segmented repo-switch" role="group" aria-label="选择公开仓库" hidden></div>
     </section>
-    <p id="load-status" class="notice" role="status">正在读取最近发布的周报…</p>
-    <noscript><p class="notice">启用 JavaScript 可切换仓库与筛选。<a href="reports/avernet.md">查看 Avernet Markdown 周报</a>。</p></noscript>
+    <!-- summary -->
     <div id="report" hidden>
       <section class="snapshot" aria-label="数据范围和采集时间">
         <div class="snapshot-title">
@@ -40,6 +39,7 @@
           <div><dt>快照采集时间（北京时间）</dt><dd id="snapshot"></dd></div>
         </dl>
         <div class="report-links">
+          <!-- current -->
           <a id="run-link" class="utility" href="https://github.com/cai-56/ava-pr-follow-up-report/actions">运行记录 <span aria-hidden="true">↗</span></a>
           <a class="utility" href="https://github.com/cai-56/ava-pr-follow-up-report/tree/main/examples/verified">样例与复核 <span aria-hidden="true">↗</span></a>
           <a class="utility" id="highlights-link" href="#weekly-highlights" hidden>本周精选 ↓</a>

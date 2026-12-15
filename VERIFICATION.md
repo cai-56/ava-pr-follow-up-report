@@ -1,5 +1,12 @@
 # 周报验证记录
 
+## 2026 年 12 月 15 日 · 历期周报与静态摘要
+
+[12 月 7 日刊](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-07/)使用 [12 月 12 日的手动发布快照](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/48982907203)，[12 月 14 日刊](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-14/)保留[定时发布快照](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/49331742923)。两期均按编号与时间复核新增 Issue、新增 PR 和合入 PR。两期 Avernet 的三项数字分别为 9、294、212 和 12、247、176，Raft Engine 分别为 0、1、0 和 1、0、0。
+
+- 安装依赖后运行 `node --test test/dated-archive.test.mjs test/weekly-snapshots.test.mjs`。覆盖跨年排序、同周刷新、空周、校验失败与历史原件保留。进入数据分支中某一期的目录，可以用 `sha256sum -c SHA256SUMS.txt` 检查文件。
+- 本地浏览器分别阻断 `dashboard.js`、阻断 `reports.json` 和停用 JavaScript，确认摘要、六个 GitHub 统计链接及两期归档均可访问。恢复正常加载后检查仓库切换、去向列表、按编号搜索及精选解读。
+
 ## 2026 年 12 月 12 日 · 同周新开与合入
 
 [五次 Actions 原始产物和复核方法](examples/verified/)覆盖三个公开仓库的同周报告、真实空周和建仓前窗口。新增 Issue 和 PR 对账同时检查编号和创建时间。合入对账继续检查编号和合入时间。四类去向按每一条新 PR 的状态和事件时间计算，前五项中另选一条显示可执行的下一步。
