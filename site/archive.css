@@ -1,0 +1,48 @@
+.archive { max-width: 1088px; padding-top: 30px; }
+.archive .intro { gap: 16px; align-items: flex-end; }
+.edition { margin: 0 0 9px; color: var(--teal); font-size: .82rem; font-weight: 700; }
+.download-archive {
+  display: inline-block; background: var(--teal); color: white; border-radius: 9px;
+  padding: 12px 18px; font-size: .9rem; font-weight: 700; text-decoration: none;
+}
+.download-archive:hover { color: #fff; background: var(--ink); }
+.scope, .archive-repo p { color: var(--muted); font-size: .91rem; line-height: 1.65; }
+.scope { margin: 12px 0 18px; }
+.archive-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.archive-repo { border-radius: 14px; background: var(--panel); border: 1px solid var(--line); padding: 20px; }
+.archive-repo h2 { font-size: 1.3rem; }
+.archive-repo .section-title { flex-wrap: wrap; }
+.archive-repo p { margin: 6px 0; color: var(--ink); font-size: .86rem; }
+.archive-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 14px 0; }
+.archive-counts a { background: #e8f4eb; border-radius: 7px; text-decoration: none; padding: 10px 12px; font-size: .8rem; }
+.archive-counts strong { display: block; font-size: 1.75rem; margin-top: 5px; color: var(--ink); }
+.archive-counts a:hover { background: #d6ecdf; }
+.archive-files { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.archive-files .utility:hover { text-decoration: underline; }
+.archive-repo .archive-files { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 16px; }
+.provenance {
+  display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; margin-top: 14px;
+  font-size: .8rem; color: var(--muted); line-height: 1.7;
+}
+.archive .section { margin-top: 30px; }
+.archive .section h2 { font-size: 1.4rem; }
+.archive .section .scope { margin: 6px 0 12px; }
+.archive .highlight-list { gap: 12px; }
+.archive .highlight-card { padding: 18px 20px; }
+.archive .highlight-fact { line-height: 1.7; font-size: .91rem; }
+.archive .pr-link { font-size: 1.03rem; }
+.archive .pr-number { font-size: .95rem; }
+.archive .review-evidence { margin-top: 12px; gap: 8px 18px; }
+.archive .review-evidence .utility { font-size: .83rem; }
+@media (max-width: 850px) {
+  .archive-cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .archive-repo, .archive .highlight-card { padding: 15px; }
+}
+@media (max-width: 540px) {
+  .archive { padding-top: 20px; }
+  .archive .intro { align-items: flex-start; flex-direction: column; }
+  .archive-counts a { font-size: .74rem; padding: 9px 7px; }
+  .archive .highlight-fact { display: block; margin: 4px 0; }
+  .archive .section h2 { font-size: 1.17rem; }
+  .archive-files .utility { font-size: .77rem; }
+}

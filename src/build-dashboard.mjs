@@ -2,6 +2,7 @@ import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { collectReport } from './collect-report.mjs';
 import { beijingTime, renderHighlightsArchive, reportPeriod } from './report.mjs';
 import { readWeeklyHighlights } from './weekly-highlights.mjs';
+import { publishArchive } from './publish-archive.mjs';
 
 const targets = [
   { id: 'avernet', name: 'Avernet', repository: 'inclusionAI/Avernet', firstContributorLabel: '' },
@@ -31,7 +32,9 @@ await mkdir('output/pages/reports', { recursive: true });
 await cp(new URL('../site', import.meta.url), 'output/pages', { recursive: true });
 await cp(new URL('../examples/verified/empty/report.md', import.meta.url), 'output/pages/reports/empty-week.md');
 await cp(new URL('../examples/verified/empty/activity-audit.json', import.meta.url), 'output/pages/reports/empty-week-audit.json');
-await writeFile('output/pages/reports/highlights.md', renderHighlightsArchive(await readWeeklyHighlights()), 'utf8');
+const editions = await readWeeklyHighlights();
+await writeFile('output/pages/reports/highlights.md', renderHighlightsArchive(editions), 'utf8');
+await publishArchive('output/pages', editions);
 await Promise.all(reports.flatMap(({ target, data, markdown }) => [
   writeFile(`output/pages/reports/${target.id}.md`, markdown, 'utf8'),
   writeFile(`output/pages/reports/${target.id}-activity-audit.json`, JSON.stringify(data.activityAudit, null, 2) + '\n', 'utf8'),

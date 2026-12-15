@@ -100,6 +100,7 @@ function showWeeklyHighlights(highlights = []) {
   const section = element('weekly-highlights');
   if (!section) return;
   section.hidden = highlights.length === 0;
+  element('highlights-link')?.toggleAttribute('hidden', section.hidden);
   element('highlight-items').replaceChildren(...highlights.map(entry => {
     const card = node('li', 'highlight-card');
     const heading = node('h3', 'highlight-title');

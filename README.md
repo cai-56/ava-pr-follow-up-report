@@ -4,6 +4,14 @@
 
 维护者周一接手仓库时，先看新 PR 去向，再决定跟进哪一条。周报通过 [AVA 的 GitHub 数据源](https://ava.antv.vision/zh/documentation/data/online-services/github/)执行[周活动 SQL](weekly-activity.sql) 和[待跟进 SQL](follow-up.sql)。GitHub Actions 每周一北京时间 09:30 计划运行，也能手动换仓。公开页免登录，显示最近成功采集的快照。
 
+## 12 月 14 日刊 · 定时发布归档
+
+[阅读两库周报](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-14/) · [三条精选 PR 解读](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-14/#weekly-highlights) · [下载原始归档 ZIP](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-14/AVA-1131-weekly-2026-12-14.zip) · [逐条复核](archive/2026-12-14/)
+
+12 月 7 日至 14 日，Avernet 合入了 176 条 PR，其中 161 条当周新开，15 条来自往周。Raft Engine 当周没有合入 PR，仍有首次贡献者等待跟进。点击归档中的数字可查看对应的 GitHub 查询。
+
+归档保留[定时运行原件](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/49331742923)。三条解读于 12 月 15 日补充。首页刷新时开放状态可能变化，归档保留采集时的快照。
+
 ## 读一份真实周报
 
 [Avernet 这期](examples/verified/avernet/report.md)在北京时间 2026 年 11 月 30 日至 12 月 7 日新开 **294** 条 PR、合入 **212** 条。按编号求交，**197** 条在当周新开并合入，其余 **15** 条合入来自更早的提交。因此 212 ÷ 294 不能表示这批新 PR 的当周合入比例。
