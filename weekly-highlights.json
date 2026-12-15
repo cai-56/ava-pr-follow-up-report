@@ -1,6 +1,63 @@
 [
   {
     "repository": "inclusionAI/Avernet",
+    "weekEnd": "2026-12-14",
+    "entries": [
+      {
+        "number": 5121,
+        "heading": "从旧模板新建 AgentCoding Bot 时修复默认模型配置",
+        "change": "部分旧模板把默认模型存成了空数组。创建 Bot 时，前端会优先从已有的模型和运行环境字段还原配置，缺少这些信息时使用空对象。",
+        "impact": "复用旧模板的开发者可以避免把数组传给只接受对象的运行时。若仍未选中模型，先核对模板里的模型和运行环境。",
+        "validation": "创建请求测试覆盖了旧数组的转换，已有的正常对象保持原样。此改动没有批量改写已保存的 Bot。",
+        "sources": [
+          {
+            "label": "模板修复逻辑",
+            "url": "https://github.com/inclusionAI/Avernet/blob/15d4bcd15a3b2a2b5821c523195626108a890b10/apps/frontend-nextgen/src/services/botWorkshop/defaultModelConfig.ts#L32-L74"
+          },
+          {
+            "label": "创建请求测试",
+            "url": "https://github.com/inclusionAI/Avernet/blob/15d4bcd15a3b2a2b5821c523195626108a890b10/apps/frontend-nextgen/test/services/botWorkshop/agentCodingTemplateService.test.ts#L143-L180"
+          }
+        ]
+      },
+      {
+        "number": 5079,
+        "heading": "从待办详情直接返回 Dima 原工单",
+        "change": "从 Dima 导入的待办在详情侧栏新增「查看 Dima 工作项」链接，点击后在新标签页打开原工单。",
+        "impact": "维护者核对需求变更时可以保留当前待办页面。若旧记录没有入口，先检查导入时是否保存了来源地址。",
+        "validation": "详情页测试覆盖正常链接、非 Dima 来源和缺少地址的情况。侧栏只显示以 HTTP 或 HTTPS 开头的来源链接。",
+        "sources": [
+          {
+            "label": "侧栏链接条件",
+            "url": "https://github.com/inclusionAI/Avernet/blob/b88ea0972a842007f0c135acc38ac4385953e49e/apps/frontend-nextgen/src/pages/Lab/Todos/components/TodoDetailSidebar.tsx#L25-L29"
+          },
+          {
+            "label": "详情页回归测试",
+            "url": "https://github.com/inclusionAI/Avernet/blob/b88ea0972a842007f0c135acc38ac4385953e49e/apps/frontend-nextgen/test/pages/Lab/TodoDetail.test.tsx#L297-L347"
+          }
+        ]
+      },
+      {
+        "number": 5051,
+        "heading": "工作流通知区分平台受理、送达和已读",
+        "change": "运行详情从通知节点的执行输出读取回执，分别展示受理、送达和阅读状态。缺少记录时会明确提示无法判断发送结果。",
+        "impact": "值班人员可以先看具体收件人的回执。即使节点执行成功，送达或已读仍可能显示未知，排查时要保留这个区别。",
+        "validation": "界面测试覆盖平台受理但送达未知、历史记录缺失和执行输出被截断。实际送达仍需收件人级别的证据。",
+        "sources": [
+          {
+            "label": "通知回执说明",
+            "url": "https://github.com/inclusionAI/Avernet/blob/3b1af4269c40ece2664a882f9e4b4771db11da96/apps/evolverun/clawweb/public/modules/workflow/docs/notification-node.md#L104-L115"
+          },
+          {
+            "label": "状态展示测试",
+            "url": "https://github.com/inclusionAI/Avernet/blob/3b1af4269c40ece2664a882f9e4b4771db11da96/apps/evolverun/clawweb/public/modules/workflow/web/components/__tests__/WorkflowNotifications.test.tsx#L59-L94"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "repository": "inclusionAI/Avernet",
     "weekEnd": "2026-12-07",
     "entries": [
       {

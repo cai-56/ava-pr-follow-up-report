@@ -1,1 +1,3 @@
 examples/verified/** text eol=lf
+archive/** text eol=lf
+archive/**/*.zip binary

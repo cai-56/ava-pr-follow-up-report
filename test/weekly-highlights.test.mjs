@@ -14,15 +14,32 @@ test('publishes only highlights for the selected repository and verified week', 
   const entries = selectWeeklyHighlights(editions, context);
   assert.deepEqual(entries.map(entry => entry.number), [4864, 4810, 4770]);
   assert.deepEqual(selectWeeklyHighlights(editions, { ...context, repository: 'tikv/raft-engine' }), []);
-  assert.deepEqual(selectWeeklyHighlights(editions, { ...context, weekEnd: '2026-12-14' }), []);
+  const otherEditions = editions.filter(edition => edition.weekEnd !== context.weekEnd);
+  assert.deepEqual(selectWeeklyHighlights(otherEditions, context), []);
   assert.throws(() => selectWeeklyHighlights(editions, { ...context, mergedEvents: [] }), /missing from the verified merges/);
 
-  const duplicated = [{ ...editions[0], entries: [entries[0], entries[0]] }];
+  const edition = editions.find(item => item.weekEnd === context.weekEnd && item.repository.toLowerCase() === context.repository.toLowerCase());
+  const duplicated = [{ ...edition, entries: [entries[0], entries[0]] }];
   assert.throws(() => selectWeeklyHighlights(duplicated, context), /duplicated/);
-  const moved = [{ ...editions[0], entries: [{ ...entries[0], sources: [
+  const moved = [{ ...edition, entries: [{ ...entries[0], sources: [
     { label: 'Unpinned upstream', url: 'https://github.com/inclusionAI/Avernet/blob/main/example.md' },
   ] }] }];
   assert.throws(() => selectWeeklyHighlights(moved, context), /pinned source/);
+});
+
+test('keeps the December 14 edition separate from the previous week and checks every selected merge', () => {
+  const numbers = [5121, 5079, 5051];
+  const current = { ...context, weekEnd: '2026-12-14', mergedEvents: numbers.map(number => ({ number })) };
+  const entries = selectWeeklyHighlights(editions, current);
+  assert.deepEqual(entries.map(entry => entry.number), numbers);
+  assert.throws(() => selectWeeklyHighlights(editions, { ...current, mergedEvents: context.mergedEvents }), /missing/);
+  for (const entry of entries) {
+    const mergedEvents = current.mergedEvents.filter(event => event.number !== entry.number);
+    assert.throws(() => selectWeeklyHighlights(editions, { ...current, mergedEvents }), /missing/);
+    assert.ok(entry.sources.length >= 2);
+    for (const source of entry.sources) assert.match(source.url, /#L\d+-L\d+$/);
+  }
+  assert.deepEqual(selectWeeklyHighlights(editions, { ...current, repository: 'tikv/raft-engine' }), []);
 });
 
 test('puts claims, evidence and canonical PR links into Markdown and the dated archive', () => {
