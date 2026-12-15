@@ -306,7 +306,7 @@ function showReport(report, initialOutcome) {
 
 async function start() {
   try {
-    const response = await fetch('reports.json');
+    const response = await fetch('reports.json', { signal: AbortSignal.timeout(15000) });
     if (!response.ok) throw new Error('Report snapshot is unavailable.');
     const { runUrl, reports } = await response.json();
     const requested = new URLSearchParams(location.search).get('repo');
@@ -348,14 +348,12 @@ async function start() {
     showReport(reports.find(report => report.id === requested) ?? reports[0], new URLSearchParams(location.search).get('outcome'));
     element('repositories').hidden = false;
     element('report').hidden = false;
-    element('load-status').hidden = true;
+    element('static-summary').hidden = true;
     const anchor = element(location.hash.slice(1));
     if (anchor && !anchor.hidden) anchor.scrollIntoView();
   } catch (error) {
     console.error(error);
-    const fallback = node('a', '', '查看公开 Markdown 样例');
-    fallback.href = 'https://github.com/cai-56/ava-pr-follow-up-report#运行周报';
-    element('load-status').replaceChildren(document.createTextNode('暂时无法读取周报。'), fallback);
+    element('load-status').textContent = '交互筛选暂不可用。上方摘要和原始周报仍可阅读。';
   }
 }
 
