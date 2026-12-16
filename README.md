@@ -6,6 +6,10 @@
 
 ## [本周变化](https://cai-56.github.io/ava-pr-follow-up-report/#weekly-brief)
 
+**[GPT-Vis 换仓实跑](examples/gpt-vis-2026-12-14/report.md)** · [Actions 运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/49711621378) · [对账文件](examples/gpt-vis-2026-12-14/activity-audit.json)
+
+12 月 14 日刊有 10 条合入，分为新增功能 4 条、问题修复 3 条、文档 1 条和其他 2 条。[#458 的普通评论](https://github.com/antvis/GPT-Vis/pull/458#issuecomment-7274566196) 提到了超长标签、字符切分和字体测量。采集时未见正式人工审阅，周报把评论与当前提交分别列出，建议先向作者确认处理进度。
+
 展开「新增功能」「问题修复」「文档」「其他」，可查看该组的全部合入 PR 和原帖。分类先看标题前缀，如 `feat`、`fix`、`docs`，再看标签能否确定唯一类别。未能确定的一律列入其他。合入不代表已发布。[分类规则](src/weekly-brief.mjs)
 
 新建 Issue 最多展示三条。优先列出仍开放的记录，再按评论数和创建时间降序排列。即使没有合入，也能像 [Raft Engine](https://cai-56.github.io/ava-pr-follow-up-report/?repo=raft-engine#weekly-brief) 一样直接读到新问题。每周自动生成这部分，人工精选的源码解读另列。
