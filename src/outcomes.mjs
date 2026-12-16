@@ -49,8 +49,13 @@ export function pickNext(priority, reviews) {
   const chosen = active.find(pr => pr.newcomer_opened_this_week)
     ?? active.find(pr => {
       const review = reviews.get(pr.number);
+      return !pr.is_draft && !review.blocker && !review.mergePending
+        && (review.status === '已有修改请求' || review.nextStep);
+    })
+    ?? active.find(pr => {
+      const review = reviews.get(pr.number);
       return !review.blocker && !review.mergePending
-        && ['等待首轮人工审阅', '已有人工批准，仍待审阅', '已有修改请求'].includes(review.status);
+        && ['等待首轮人工审阅', '已请求正式审阅', '已有人工批准，仍待审阅'].includes(review.status);
     })
     ?? active.find(pr => reviews.get(pr.number).blocker)
     ?? active[0];
@@ -60,7 +65,7 @@ export function pickNext(priority, reviews) {
     : chosen.reached_threshold_this_week ? '本期满 14 天未更新'
     : chosen.first_time_contributor ? '首次贡献者 PR' : `已静置 ${chosen.idle_days} 天`;
   return {
-    number: chosen.number, reason: [why, review.status, review.blocker,
+    number: chosen.number, reason: [why, review.status, !review.blocker && review.nextStep, review.discussion?.progress, review.blocker,
       review.mergePending ? '合并状态待确认' : null].filter(Boolean).join(' · '),
     action: review.action,
   };

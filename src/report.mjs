@@ -1,4 +1,5 @@
 import { buildOutcomes, describeOutcomes, pickNext } from './outcomes.mjs';
+import { buildWeeklyBrief } from './weekly-brief.mjs';
 
 const day = 24 * 60 * 60 * 1000;
 const beijingOffset = 8 * 60 * 60 * 1000;
@@ -102,7 +103,31 @@ function renderPriority(repository, pr, firstContributorLabel, review) {
   if (!review) return line + suggestedAction(pr);
   const evidence = review.evidence.map(link => `[${link.label}](${link.url})`).join(' · ');
   const blocker = review.blocker ? ` **${review.blocker}**。` : review.mergePending ? ' 合并状态待确认。' : '';
-  return `${line} **${review.status}**。${blocker}${markdownCell(review.action)} ${evidence}`;
+  const note = review.discussion;
+  const context = note
+    ? `\n  - [普通评论摘录](${note.url}) · ${beijingTime(new Date(note.at))}（北京时间） · ${note.progress}。\n`
+      + note.excerpts.map(text => '    - ' + markdownCell(text)).join('\n')
+    : review.discussionUnavailable ? '\n  - 普通评论未核齐，请回到原帖确认。' : '';
+  const next = review.nextStep && !review.blocker ? ' · ' + review.nextStep : '';
+  return `${line} **${review.status}${next}**。${blocker}${markdownCell(review.action)} ${evidence}${context}`;
+}
+
+function briefLines(brief) {
+  const lines = ['## 本周变化', '', brief.text, ''];
+  const groups = brief.groups.filter(group => group.items.length);
+  if (groups.length) {
+    lines.push(brief.mergeRule, '');
+    for (const group of groups) {
+      const item = group.items[0];
+      lines.push(`- **${group.label}** · 最近合入 [#${item.number}](${item.url}) ${markdownCell(item.title)}`);
+    }
+    lines.push('');
+  }
+  if (brief.issues.length) {
+    lines.push('### 新增 Issue', '', brief.issueRule, '', ...brief.issues.map(issue =>
+      `- [#${issue.number}](${issue.url}) ${markdownCell(issue.title)} · ${issue.state}`), '');
+  }
+  return lines;
 }
 
 function renderRow(repository, pr, firstContributorLabel) {
@@ -163,6 +188,9 @@ export function renderReport({
     : '';
   const brief = [];
   if (coverage) brief.push(coverage, '');
+  const weeklyBrief = activityAudit && activity.issue_records
+    ? buildWeeklyBrief(repository, JSON.parse(activity.issue_records), mergedRecords, activity.new_prs) : null;
+  if (weeklyBrief) brief.push(...briefLines(weeklyBrief));
   if (outcomes) {
     const { mergeText, snapshotText } = describeOutcomes(outcomes);
     brief.push('## 新开 PR 去向', '', mergeText, '', snapshotText, '');
@@ -232,6 +260,15 @@ export function renderReport({
     '| --- | --- | --- | --- | --- | --- | --- | ---: | --- |',
     ...followUps.map(pr => renderRow(repository, pr, firstContributorLabel)),
   ] : [];
+  if (weeklyBrief && mergedRecords.length) {
+    details.push('', '## 合入分类明细', '', weeklyBrief.mergeRule);
+    for (const { label, items } of weeklyBrief.groups) {
+      if (!items.length) continue;
+      details.push('', '<details>', `<summary>${label}（${items.length}）</summary>`, '',
+        ...items.map(item => `- [#${item.number}](${item.url}) ${markdownCell(item.title)} · ${item.basis}`),
+        '', '</details>');
+    }
+  }
   if (outcomes && (outcomes.opened || outcomes.merged)) {
     details.push('', '## PR 去向明细', '',
       '时间为北京时间。合入项显示合入时间，关闭未合入项显示关闭时间，其余显示创建时间。仍开放含草稿，不能据此判断是否收到过评审。');
@@ -255,6 +292,7 @@ export function renderReport({
     ...(focus ? { focus } : {}),
     ...(outcomes ? { outcomes: { ...outcomes, ...describeOutcomes(outcomes) } } : {}),
     ...(weeklyMerged ? { weeklyMerged } : {}),
+    ...(weeklyBrief ? { weeklyBrief } : {}),
     ...(highlights.length ? { highlights: highlights.map(entry => ({ ...entry, url: pullRequestUrl(repository, entry) })) } : {}),
     ...(activityAudit ? { activityAudit } : {}),
     priority: priorityItems.map(pr => pr.number),

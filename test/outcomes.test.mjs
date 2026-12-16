@@ -103,7 +103,7 @@ test('verifies repository identity and distinguishes no coverage from zero activ
 test('handles a pending merge check, a confirmed conflict and a request with no named reviewer', async () => {
   const base = 'https://github.com/owner/project/pull/17';
   const pull = { number: 17, state: 'open', draft: false, requested_reviewers: [], requested_teams: [],
-    head: { sha: 'new' }, labels: [{ name: 'needs-1-more-lgtm' }] };
+    head: { sha: 'new' }, comments: 0, labels: [{ name: 'needs-1-more-lgtm' }] };
   const reviewer = { id: 2, login: 'test', type: 'User' };
   const review = evaluateReviewState(base, pull, [{ id: 300, user: reviewer, state: 'APPROVED', commit_id: 'new' }]);
   assert.match(review.action, /还需 1 次 LGTM.*未列出审阅人/);

@@ -43,11 +43,23 @@ function priorityRow(pr) {
   body.append(prLink(pr));
   if (pr.review) {
     const state = node('p', 'review-state', pr.review.status);
+    if (pr.review.nextStep && !pr.review.blocker) state.append(document.createTextNode(' · ' + pr.review.nextStep));
     if (pr.review.blocker) state.append(document.createTextNode(' · ' + pr.review.blocker));
     if (pr.review.mergePending) state.append(document.createTextNode(' · 合并状态待确认'));
     body.append(state);
   }
   body.append(node('p', 'action', pr.action));
+  if (pr.review?.discussion) {
+    const note = pr.review.discussion;
+    const panel = node('div', 'conversation');
+    panel.append(node('p', '', '普通评论摘录 · ' + discussionClock.format(new Date(note.at)) + '（北京时间） · ' + note.progress));
+    const quotes = node('ul');
+    for (const text of note.excerpts) quotes.append(node('li', '', text));
+    panel.append(quotes);
+    body.append(panel);
+  } else if (pr.review?.discussionUnavailable) {
+    body.append(node('p', 'small', '普通评论未核齐，请回到原帖确认。'));
+  }
   if (pr.review) {
     const evidence = node('div', 'review-evidence');
     for (const source of pr.review.evidence) {
@@ -127,6 +139,55 @@ function showWeeklyHighlights(highlights = []) {
   }));
 }
 
+function showWeeklyBrief(report) {
+  const section = element('weekly-brief');
+  if (!section) return;
+  const info = report.weeklyBrief;
+  section.hidden = !info;
+  if (!info) return;
+  const groups = info.groups.filter(group => group.items.length);
+  element('brief-text').textContent = info.text;
+  element('change-rule').textContent = groups.length ? info.mergeRule : '';
+  element('change-categories').replaceChildren(...groups.map(group => {
+    const row = node('li', 'change-row');
+    const [example, ...more] = group.items;
+    const count = node('span', 'change-tag ' + group.key, group.label + ' ' + group.items.length);
+    const link = prLink(example);
+    link.title = example.title + ' · 分类依据为' + example.basis;
+    if (!more.length) {
+      row.append(count, link);
+      return row;
+    }
+    const details = node('details', 'change-details');
+    const summary = node('summary');
+    summary.append(count);
+    summary.setAttribute('aria-label', '查看' + group.label + '的全部 ' + group.items.length + ' 条合入 PR');
+    const list = node('ul', 'change-list');
+    list.tabIndex = 0;
+    list.setAttribute('aria-label', group.label + '合入明细');
+    details.addEventListener('toggle', () => {
+      if (!details.open || list.childElementCount) return;
+      for (const pr of group.items) {
+        const item = node('li');
+        item.append(prLink(pr), node('span', 'small', ' · ' + pr.basis));
+        list.append(item);
+      }
+    });
+    details.append(summary, list);
+    row.append(details, link);
+    return row;
+  }));
+  element('all-issues').href = report.activityLinks.issues;
+  element('all-issues').hidden = !info.issues.length;
+  element('issue-picks').replaceChildren(...info.issues.map(issue => {
+    const row = node('li');
+    row.append(prLink(issue), node('span', 'small', issue.state
+      + (issue.comments ? ' · ' + issue.comments + ' 条评论' : '')));
+    return row;
+  }));
+  element('issue-rule').textContent = info.issues.length ? info.issueRule : '本周没有新增 Issue。';
+}
+
 function showWeeklyMerges(report) {
   const section = element('weekly-merges');
   if (!section) return;
@@ -152,6 +213,9 @@ function showWeeklyMerges(report) {
 
 const bjClock = new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+const discussionClock = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai', dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23',
 });
 
 function selectOutcome(key, updateUrl = true) {
@@ -295,6 +359,7 @@ function showReport(report, initialOutcome) {
     if (count !== undefined) metric.textContent = label + ' ' + numberFormat.format(count) + ' 个';
   }
   const rowsByNumber = new Map(report.rows.map(pr => [pr.number, pr]));
+  showWeeklyBrief(report);
   showDigest(report, rowsByNumber, initialOutcome);
   const priority = report.priority.map(number => rowsByNumber.get(number));
   element('priority').replaceChildren(...priority.map(priorityRow));

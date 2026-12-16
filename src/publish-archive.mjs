@@ -18,7 +18,13 @@ function periodText(report) {
 }
 
 function card(report) {
-  const { id, name, activityLinks, counts, weeklyMerged, snapshotAt, focus } = report;
+  const { id, name, activityLinks, counts, weeklyMerged, snapshotAt, focus, weeklyBrief } = report;
+  const discussion = focus && report.rows?.find(pr => pr.number === focus.number)?.review?.discussion;
+  const changes = weeklyBrief ? `<p>${escape(weeklyBrief.text)}</p>
+    ${weeklyMerged.count ? '<p class="small">按标题或标签归类，合入不代表已发布。</p>' : ''}
+    <ul class="archive-issues">${weeklyBrief.issues.map(issue =>
+      `<li><a href="https://github.com/${escape(report.repository)}/issues/${escape(issue.number)}">#${escape(issue.number)} ${escape(issue.title)}</a> · ${escape(issue.state)}</li>`
+    ).join('')}</ul>` : '';
   const totals = [
     ['新建 Issue', counts.issues, activityLinks.issues],
     ['新建 PR', counts.prs, activityLinks.prs],
@@ -32,8 +38,10 @@ function card(report) {
   return `<article class="archive-repo">
     <div class="section-title"><h2>${escape(name)}</h2><span class="small">采集于 ${escape(snapshotAt.slice(0, 16))}</span></div>
     <div class="archive-counts">${links.join('')}</div>
+    ${changes}
     <p>${escape(report.outcomes.mergeText)}</p>
     <p class="lead-action">${action}</p>
+    ${discussion && /^https:\/\/github\.com\//.test(discussion.url) ? `<a class="utility" href="${escape(discussion.url)}">查看普通评论 ↗</a>` : ''}
     <div class="archive-files">
       <a class="utility" href="reports/${id}.md" download>原始周报 ↓</a>
       <a class="utility" href="reports/${id}-activity-audit.json" download>对账 JSON ↓</a>

@@ -1,4 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises';
+import { latestDiscussion, withDiscussion } from './discussion.mjs';
 
 const completedStates = new Set(['APPROVED', 'CHANGES_REQUESTED', 'COMMENTED', 'DISMISSED']);
 const timeoutMs = 8000;
@@ -118,15 +119,41 @@ async function readGitHub(url, headers, request) {
   return { payload: await response.json(), hasNextPage: response.headers.get('link')?.includes('rel="next"') };
 }
 
-async function readReviews(api, headers, request) {
-  const reviews = [];
+async function readPages(api, headers, request) {
+  const records = [];
   for (let page = 1; page <= maxReviewPages; page++) {
-    const { payload, hasNextPage } = await readGitHub(`${api}/reviews?per_page=100&page=${page}`, headers, request);
-    if (!Array.isArray(payload)) throw new Error('GitHub 返回了无法识别的审阅记录');
-    reviews.push(...payload);
-    if (!hasNextPage) return reviews;
+    const { payload, hasNextPage } = await readGitHub(`${api}?per_page=100&page=${page}`, headers, request);
+    if (!Array.isArray(payload)) throw new Error('GitHub 记录格式异常');
+    records.push(...payload);
+    if (!hasNextPage) return records;
   }
-  throw new Error('审阅记录超过读取页数上限');
+  throw new Error('记录超过读取页数上限');
+}
+
+async function addDiscussion(repository, base, pull, review, headers, request) {
+  if (pull.state !== 'open' || pull.comments === 0) return review;
+  const root = `https://api.github.com/repos/${repository}`;
+  try {
+    const comments = await readPages(`${root}/issues/${pull.number}/comments`, headers, request);
+    if (Number.isInteger(pull.comments) && comments.length !== pull.comments) {
+      throw new Error('评论总数发生变化');
+    }
+    const discussion = latestDiscussion(base, pull, comments);
+    if (!discussion) return review;
+    const sha = pull.head.sha;
+    let head = null;
+    if (/^[a-f0-9]{40}$/i.test(sha)) {
+      const record = await readGitHub(`${root}/commits/${sha}`, headers, request).catch(() => null);
+      const at = record?.payload?.commit?.committer?.date;
+      if (record?.payload?.sha === sha && Number.isFinite(Date.parse(at))) {
+        head = { at, url: `${base}/commits/${sha}` };
+      }
+    }
+    return withDiscussion(review, discussion, head);
+  } catch (error) {
+    console.warn(`无法核实 ${repository}#${pull.number} 的普通评论。 ${error.message}`);
+    return { ...review, discussionUnavailable: true };
+  }
 }
 
 // GitHub may return null on the first read while computing mergeability.
@@ -150,7 +177,7 @@ export async function collectPriorityReviews(repository, priority, token, reques
     try {
       const [details, reviewLog] = await Promise.allSettled([
         readPull(api, headers, request, wait),
-        readReviews(api, headers, request),
+        readPages(api + '/reviews', headers, request),
       ]);
       if (details.status === 'rejected') throw details.reason;
       const { payload: pull } = details.value;
@@ -162,7 +189,7 @@ export async function collectPriorityReviews(repository, priority, token, reques
         console.warn(`无法读取 ${repository}#${number} 的审阅记录。 ${reviewLog.reason.message}`);
       }
       const reviews = reviewLog.status === 'fulfilled' ? reviewLog.value : null;
-      const review = evaluateReviewState(base, pull, reviews);
+      const review = await addDiscussion(repository, base, pull, evaluateReviewState(base, pull, reviews), headers, request);
       if (pull.state === 'open' && !pull.draft && pull.mergeable == null) {
         review.mergePending = true;
       }
