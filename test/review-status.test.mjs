@@ -10,7 +10,7 @@ const bot = user(22, 'example[bot]', 'Bot');
 const head = 'new-head';
 const openPull = overrides => ({
   number: 17, state: 'open', draft: false, user: author, head: { sha: head },
-  requested_reviewers: [], requested_teams: [], ...overrides,
+  requested_reviewers: [], requested_teams: [], comments: 0, ...overrides,
 });
 const review = (id, state, account = reviewer, commit = head) => ({
   id, state, user: account, commit_id: commit,

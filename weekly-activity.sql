@@ -6,7 +6,8 @@ WITH week AS (
 ),
 new_issues AS (
     SELECT COUNT(*) AS total, LIST(STRUCT_PACK(
-        number := number, createdAt := STRFTIME(created_at, '%Y-%m-%dT%H:%M:%SZ')
+        number := number, title := title, state := state, comments := comments,
+        createdAt := STRFTIME(created_at, '%Y-%m-%dT%H:%M:%SZ')
     ) ORDER BY number) AS records
     FROM issues, week
     WHERE created_at >= starts_at AND created_at < ends_at
@@ -22,7 +23,8 @@ new_prs AS (
 ),
 merged_prs AS (
     SELECT COUNT(*) AS total,
-        LIST(STRUCT_PACK(number := number, title := title, merged_at := STRFTIME(merged_at, '%Y-%m-%dT%H:%M:%SZ'))
+        LIST(STRUCT_PACK(number := number, title := title, labels := labels,
+            merged_at := STRFTIME(merged_at, '%Y-%m-%dT%H:%M:%SZ'))
             ORDER BY merged_at DESC, number DESC) AS records
     FROM pull_requests, week
     WHERE merged_at >= starts_at AND merged_at < ends_at

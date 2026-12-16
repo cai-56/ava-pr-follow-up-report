@@ -1,3 +1,4 @@
 examples/verified/** text eol=lf
+examples/gpt-vis-2026-12-14/** text eol=lf
 archive/** text eol=lf
 archive/**/*.zip binary

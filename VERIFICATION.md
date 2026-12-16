@@ -1,5 +1,13 @@
 # 周报验证记录
 
+## 2026 年 12 月 16 日 · 自动摘要和普通评论
+
+[GPT-Vis 手动运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/49711621378) 在功能分支 [6890c9f](https://github.com/cai-56/ava-pr-follow-up-report/commit/6890c9f7754b838331d3e806c0d4de1ead594502) 上执行，未刷新公开双仓页。[周报](examples/gpt-vis-2026-12-14/report.md) 和[对账 JSON](examples/gpt-vis-2026-12-14/activity-audit.json) 取自该次 Actions 产物。下载的 ZIP 文件 SHA-256 为 `4c4f89cb8ccc5c7730c23a2acbede4ed650ba910b52be7b259a2d8153e6c1e74`。
+
+北京时间 12 月 7 日至 14 日零点前，新建 [Issue #475](https://github.com/antvis/GPT-Vis/issues/475) 和 13 条 PR，合入 [#476 至 #485 共 10 条](https://github.com/antvis/GPT-Vis/pulls?q=is%3Apr+is%3Amerged+merged%3A2026-12-06T16%3A00%3A00Z..2026-12-13T15%3A59%3A59Z)。三组事件的编号与时间均和本地复核一致。#458 属于跨周积压，[普通评论](https://github.com/antvis/GPT-Vis/pull/458#issuecomment-7274566196) 和[当时的提交](https://github.com/antvis/GPT-Vis/pull/458/commits/a3ff78196c3c8e7f22da1d1dde16d55c44f81399) 分别提供讨论内容和时间依据。
+
+本地另测了 antvis/AVA 的 11 条合入、Raft Engine 仅新增 [#418](https://github.com/tikv/raft-engine/issues/418) 的一周，以及 11 月 2 日至 9 日的真实空周。历史归档保留当次发布原件。
+
 ## 2026 年 12 月 15 日 · 历期周报与静态摘要
 
 [12 月 7 日刊](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-07/)使用 [12 月 12 日的手动发布快照](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/48982907203)，[12 月 14 日刊](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-14/)保留[定时发布快照](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/49331742923)。两期均按编号与时间复核新增 Issue、新增 PR 和合入 PR。两期 Avernet 的三项数字分别为 9、294、212 和 12、247、176，Raft Engine 分别为 0、1、0 和 1、0、0。

@@ -74,6 +74,23 @@
         </div>
       </dl>
 
+      <section class="week-brief" id="weekly-brief" aria-labelledby="brief-heading" hidden>
+        <div class="changes">
+          <h2 id="brief-heading">本周变化</h2>
+          <p class="small" id="brief-text"></p>
+          <ul id="change-categories"></ul>
+          <p class="small" id="change-rule"></p>
+        </div>
+        <div class="new-issues">
+          <div class="section-title">
+            <h2>新增 Issue</h2>
+            <a class="utility" id="all-issues">查看全部 ↗</a>
+          </div>
+          <ul id="issue-picks"></ul>
+          <p class="small" id="issue-rule"></p>
+        </div>
+      </section>
+
       <section class="digest" id="outcomes" aria-label="本期速览">
         <div class="outcome-panel" id="outcome-panel">
           <h2 id="outcome-heading">本周新开的 PR</h2>
@@ -100,9 +117,9 @@
         </div>
       </section>
 
-      <section class="section" aria-labelledby="priority-heading">
+      <section class="section" id="priority-reviews" aria-labelledby="priority-heading">
         <div class="section-title"><h2 id="priority-heading">优先跟进</h2><a class="utility" href="#all-prs">查看完整清单 <span aria-hidden="true">↓</span></a></div>
-        <p class="small" id="priority-explainer">从所有开放 PR 中筛选，包含往周提交的 PR。审阅和冲突状态以原帖为准。</p>
+        <p class="small" id="priority-explainer">含往周提交的开放 PR。普通评论与正式审阅分列，回复或新提交不代表问题已解决。</p>
         <ul id="priority" class="priority-list"></ul>
         <p id="priority-empty" class="notice" hidden>当前没有符合条件的待跟进 PR。</p>
       </section>
