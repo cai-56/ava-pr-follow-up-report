@@ -4,6 +4,7 @@ import { latestDiscussion, withDiscussion } from './discussion.mjs';
 const completedStates = new Set(['APPROVED', 'CHANGES_REQUESTED', 'COMMENTED', 'DISMISSED']);
 const timeoutMs = 8000;
 const maxReviewPages = 3;
+const concurrentCandidates = 4;
 
 function source(label, url) {
   return { label, url };
@@ -77,19 +78,21 @@ export function evaluateReviewState(base, pull, reviews) {
     return guidance('已有修改请求', '查看修改请求，确认作者是否已处理，并约定复审。', reviewSource(base, changes, '人工修改请求'));
   }
 
-  const approval = decisions.findLast(review => review.state === 'APPROVED' && onHead(review));
+  const approvals = decisions.filter(review => review.state === 'APPROVED' && onHead(review));
+  const approvalLinks = approvals.slice(-2).map((review, i, last) =>
+    reviewSource(base, review, last.length === 1 ? '人工批准' : `人工批准 ${i + 1}`));
   const needsOneMore = pull.labels?.some(label => label.name === 'needs-1-more-lgtm');
-  if (approval && (requested || needsOneMore)) {
+  if (approvals.length && (requested || needsOneMore)) {
     const action = needsOneMore
       ? '原帖标记还需 1 次 LGTM。' + (requested
         ? `查看审阅请求（${requested}）。`
         : '当前未列出审阅人，请确认由谁补充审阅。')
       : `查看审阅请求（${requested}），确认是否还需补充评审。`;
     const evidence = needsOneMore ? source('原帖 LGTM 标签', base) : requestSource;
-    return guidance('已有人工批准，仍待审阅', action, reviewSource(base, approval, '人工批准'), evidence);
+    return guidance('已有人工批准，仍待审阅', action, ...approvalLinks, evidence);
   }
-  if (approval) {
-    return guidance('已有人工批准', '核对仓库的其他合入条件。', reviewSource(base, approval, '人工批准'));
+  if (approvals.length) {
+    return guidance('已有人工批准', '核对仓库的其他合入条件。', ...approvalLinks);
   }
 
   const previous = decisions.at(-1);
@@ -171,7 +174,7 @@ export async function collectPriorityReviews(repository, priority, token, reques
     'User-Agent': 'ava-pr-follow-up-report',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
-  const entries = await Promise.all(priority.map(async ({ number }) => {
+  async function inspect({ number }) {
     const base = `https://github.com/${repository}/pull/${number}`;
     const api = `https://api.github.com/repos/${repository}/pulls/${number}`;
     try {
@@ -198,6 +201,12 @@ export async function collectPriorityReviews(repository, priority, token, reques
       console.warn(`无法补充 ${repository}#${number} 的审阅状态。 ${error.message}`);
       return [number, unavailableReview(base)];
     }
-  }));
+  }
+  // Bound the burst of PR, review and discussion requests on busy weeks.
+  const entries = [];
+  for (let start = 0; start < priority.length; start += concurrentCandidates) {
+    const batch = priority.slice(start, start + concurrentCandidates);
+    entries.push(...await Promise.all(batch.map(inspect)));
+  }
   return new Map(entries);
 }

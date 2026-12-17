@@ -40,6 +40,7 @@ function card(report) {
     <div class="archive-counts">${links.join('')}</div>
     ${changes}
     <p>${escape(report.outcomes.mergeText)}</p>
+    ${report.priorityNote ? `<p class="small">${escape(report.priorityNote)}</p>` : ''}
     <p class="lead-action">${action}</p>
     ${discussion && /^https:\/\/github\.com\//.test(discussion.url) ? `<a class="utility" href="${escape(discussion.url)}">查看普通评论 ↗</a>` : ''}
     <div class="archive-files">

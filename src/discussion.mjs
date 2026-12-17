@@ -23,7 +23,9 @@ function excerpts(lines) {
 function isHuman(comment) {
   return comment.user?.type === 'User' && !comment.user.login?.endsWith('[bot]')
     && Number.isSafeInteger(comment.user.id) && Number.isSafeInteger(comment.id) && comment.id > 0
-    && Number.isFinite(Date.parse(comment.created_at)) && typeof comment.body === 'string';
+    && Number.isFinite(Date.parse(comment.created_at)) && typeof comment.body === 'string'
+    // Some automation posts under a user account with an explicit report heading.
+    && !/^\s*#{1,6}\s*自动\s*PR\s*质量评估/i.test(comment.body);
 }
 
 export function latestDiscussion(base, pull, comments) {

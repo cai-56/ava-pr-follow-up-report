@@ -2,7 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { AVA } from '@antv/ava';
 import { verifyWeeklyActivity } from './activity-audit.mjs';
 import { collectPriorityReviews } from './review-status.mjs';
-import { beijingTime, renderReport, selectPriority, withFollowUpParameters, withWeekParameters } from './report.mjs';
+import { beijingTime, renderReport, withFollowUpParameters, withWeekParameters } from './report.mjs';
+import { selectCandidates } from './priority.mjs';
 import { readWeeklyHighlights, selectWeeklyHighlights } from './weekly-highlights.mjs';
 
 export async function repositoryCreation(repository, token, request = fetch) {
@@ -78,10 +79,10 @@ export async function collectReport({ repository, period, firstContributorLabel 
     }
     const weeklyActivity = activity.data[0];
     const mergedRecords = JSON.parse(weeklyActivity.merged_records);
-    const priorityItems = selectPriority(followUps.data);
+    const candidates = selectCandidates(followUps.data);
     const [activityAudit, reviews, editions] = await Promise.all([
       verifyWeeklyActivity({ repository, period, activity: weeklyActivity, mergedRecords, token }),
-      collectPriorityReviews(repository, priorityItems, token),
+      collectPriorityReviews(repository, candidates, token),
       readWeeklyHighlights(),
     ]);
     activityAudit.repositoryCreatedAt = createdAt.toISOString();
@@ -92,7 +93,7 @@ export async function collectReport({ repository, period, firstContributorLabel 
     });
     return renderReport({
       repository, period, snapshotAt, activity: weeklyActivity, followUps: followUps.data,
-      firstContributorLabel, priorityItems, reviews, activityAudit, mergedRecords, highlights,
+      firstContributorLabel, candidates, reviews, activityAudit, mergedRecords, highlights,
     });
   } finally {
     await ava.dispose();

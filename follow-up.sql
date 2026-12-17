@@ -11,6 +11,7 @@ WITH report_time AS (
         title,
         html_url,
         author,
+        author_is_bot,
         author_association,
         is_draft,
         created_at,

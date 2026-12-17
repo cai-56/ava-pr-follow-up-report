@@ -1,5 +1,6 @@
 import { buildOutcomes, describeOutcomes, pickNext } from './outcomes.mjs';
 import { buildWeeklyBrief } from './weekly-brief.mjs';
+import { selectCandidates, selectPriority, unverified } from './priority.mjs';
 
 const day = 24 * 60 * 60 * 1000;
 const beijingOffset = 8 * 60 * 60 * 1000;
@@ -88,16 +89,6 @@ function suggestedAction(pr) {
     : '回看最新讨论，确认下一步和跟进人。';
 }
 
-function priorityRank(pr) {
-  if (pr.newcomer_opened_this_week) return 0;
-  if (pr.reached_threshold_this_week) return 1;
-  return pr.first_time_contributor ? 2 : 3;
-}
-
-export function selectPriority(followUps) {
-  return [...followUps].sort((left, right) => priorityRank(left) - priorityRank(right)).slice(0, 5);
-}
-
 function renderPriority(repository, pr, firstContributorLabel, review) {
   const line = `- [#${pr.number}](${pullRequestUrl(repository, pr)}) ${markdownCell(pr.title)} — **${reasonsFor(pr, firstContributorLabel)}**，静置 ${pr.idle_days} 天。`;
   if (!review) return line + suggestedAction(pr);
@@ -177,11 +168,18 @@ export function renderHighlightsArchive(editions) {
 
 export function renderReport({
   repository, period, snapshotAt, activity, followUps, firstContributorLabel = '',
-  priorityItems = selectPriority(followUps), reviews = new Map(), activityAudit, mergedRecords, highlights = [],
+  candidates = selectCandidates(followUps), reviews = new Map(), activityAudit, mergedRecords, highlights = [],
 }) {
   const activityLinks = githubActivityLinks(repository, period);
   const outcomes = activityAudit && buildOutcomes(activityAudit, JSON.parse(activity.pr_records), mergedRecords);
+  const priorityItems = selectPriority(candidates, reviews);
   const focus = pickNext(priorityItems, reviews);
+  const pending = candidates.filter(pr => unverified(reviews.get(pr.number))).length;
+  const priorityNote = candidates.length
+    ? `从 ${followUps.length} 条待跟进 PR 中选取 ${candidates.length} 条候选，结合审阅、冲突和讨论列出 ${priorityItems.length} 条。`
+      + (pending ? `其中 ${pending} 条候选的审阅状态待核实。` : '')
+    : '';
+  const priorityEmpty = candidates.length ? '候选 PR 均已关闭或合入，请查看完整清单。' : '当前没有符合条件的待跟进 PR。';
   const createdAt = new Date(activityAudit?.repositoryCreatedAt);
   const coverage = createdAt > period.start
     ? `仓库于 ${beijingTime(createdAt)}（北京时间）建立，本期只覆盖建仓后的时段。`
@@ -227,9 +225,10 @@ export function renderReport({
     '',
     `截至采集时仍开放的 PR 中，本期满 14 天未更新的非草稿 PR **${currentWeek.reachedThreshold}** 个，本期新开的首次贡献者 PR **${currentWeek.newcomerOpened}** 个。`,
     '',
+    ...(priorityNote ? [priorityNote, ''] : []),
     ...(priorityItems.length
       ? priorityItems.map(pr => renderPriority(repository, pr, firstContributorLabel, reviews.get(pr.number)))
-      : ['当前没有符合条件的待跟进 PR。']),
+      : [priorityEmpty]),
     '',
     '## 本周动态',
     '',
@@ -296,6 +295,9 @@ export function renderReport({
     ...(highlights.length ? { highlights: highlights.map(entry => ({ ...entry, url: pullRequestUrl(repository, entry) })) } : {}),
     ...(activityAudit ? { activityAudit } : {}),
     priority: priorityItems.map(pr => pr.number),
+    priorityCandidates: candidates.map(pr => pr.number),
+    priorityNote,
+    ...(!priorityItems.length ? { priorityEmpty } : {}),
     rows: followUps.map(pr => ({
       number: pr.number,
       url: pullRequestUrl(repository, pr),
