@@ -131,6 +131,10 @@ ul { list-style: none; }
 .section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 h2 { margin: 0; font-size: 1.25rem; letter-spacing: -.025em; }
 .priority-list { display: grid; gap: 5px; }
+#candidate-details { margin-top: 10px; }
+#candidate-summary { cursor: pointer; width: fit-content; color: var(--teal); font-size: .84rem; }
+#other-candidates li { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); }
+#other-candidates .pr-link { min-width: 0; flex: 1 1 24rem; font-weight: 500; }
 .priority-row { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid #b77c2d; border-radius: 8px; display: flex; justify-content: space-between; gap: 8px 16px; align-items: flex-start; padding: 6px 12px; }
 .priority-row.newcomer { border-left-color: var(--teal); }
 .priority-body, .pr-body { min-width: 0; }

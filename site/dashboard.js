@@ -75,6 +75,30 @@ function priorityRow(pr) {
   return item;
 }
 
+function showPriority(report, rowsByNumber) {
+  const priority = report.priority.map(number => rowsByNumber.get(number));
+  element('priority').replaceChildren(...priority.map(priorityRow));
+  element('priority-explainer').textContent = (report.priorityNote || '')
+    + '普通评论与正式审阅分列，回复或新提交不代表问题已解决。';
+  const empty = element('priority-empty');
+  empty.hidden = priority.length > 0;
+  empty.textContent = report.priorityEmpty || '当前没有符合条件的待跟进 PR。';
+  const others = (report.priorityCandidates || []).filter(number => !report.priority.includes(number));
+  const details = element('candidate-details');
+  if (!details) return;
+  details.open = false;
+  details.hidden = !others.length;
+  element('candidate-summary').textContent = '查看其余 ' + others.length + ' 条候选及审阅状态';
+  element('other-candidates').replaceChildren(...others.map(number => {
+    const pr = rowsByNumber.get(number);
+    const item = node('li');
+    const review = pr.review;
+    const state = [review?.status || '审阅状态待核实', review?.blocker, review?.mergePending && '合并状态待确认'];
+    item.append(prLink(pr), node('span', 'small', state.filter(Boolean).join(' · ')));
+    return item;
+  }));
+}
+
 function completeRow(pr) {
   const item = node('li', 'complete-row');
   const body = node('div', 'pr-body');
@@ -361,9 +385,7 @@ function showReport(report, initialOutcome) {
   const rowsByNumber = new Map(report.rows.map(pr => [pr.number, pr]));
   showWeeklyBrief(report);
   showDigest(report, rowsByNumber, initialOutcome);
-  const priority = report.priority.map(number => rowsByNumber.get(number));
-  element('priority').replaceChildren(...priority.map(priorityRow));
-  element('priority-empty').hidden = priority.length > 0;
+  showPriority(report, rowsByNumber);
   showWeeklyHighlights(report.highlights);
   showWeeklyMerges(report);
   renderList();

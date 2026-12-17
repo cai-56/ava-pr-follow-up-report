@@ -1,3 +1,5 @@
+import { selectPriority, unverified } from './priority.mjs';
+
 // The two weekly totals refer to overlapping sets. Intersect them by PR
 // number, and keep current status separate from events inside the week.
 const labels = {
@@ -39,27 +41,10 @@ export function describeOutcomes({ groups, earlier, opened, merged }) {
   return { mergeText, snapshotText };
 }
 
-// Preserve the order within each tier of the existing five picks.
-// A confirmed review request or conflict is stronger evidence than age alone.
+// Use the same order as the shortlist, even when called with unsorted rows.
 export function pickNext(priority, reviews) {
-  const active = priority.filter(pr => {
-    const review = reviews.get(pr.number);
-    return review && !['已合入', '已关闭', '审阅状态待核实'].includes(review.status);
-  });
-  const chosen = active.find(pr => pr.newcomer_opened_this_week)
-    ?? active.find(pr => {
-      const review = reviews.get(pr.number);
-      return !pr.is_draft && !review.blocker && !review.mergePending
-        && (review.status === '已有修改请求' || review.nextStep);
-    })
-    ?? active.find(pr => {
-      const review = reviews.get(pr.number);
-      return !review.blocker && !review.mergePending
-        && ['等待首轮人工审阅', '已请求正式审阅', '已有人工批准，仍待审阅'].includes(review.status);
-    })
-    ?? active.find(pr => reviews.get(pr.number).blocker)
-    ?? active[0];
-  if (!chosen) return null;
+  const [chosen] = selectPriority(priority, reviews);
+  if (!chosen || unverified(reviews.get(chosen.number))) return null;
   const review = reviews.get(chosen.number);
   const why = chosen.newcomer_opened_this_week ? '本期新开的首次贡献者 PR'
     : chosen.reached_threshold_this_week ? '本期满 14 天未更新'
