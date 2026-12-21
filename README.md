@@ -2,7 +2,9 @@
 
 [打开周报](https://cai-56.github.io/ava-pr-follow-up-report/) · [查看仍开放的新 PR](https://cai-56.github.io/ava-pr-follow-up-report/?repo=avernet&outcome=open#outcomes) · [试读首次贡献者案例](https://cai-56.github.io/ava-pr-follow-up-report/?repo=raft-engine) · [运行与离线核验](examples/verified/) · [手动生成](https://github.com/cai-56/ava-pr-follow-up-report/actions/workflows/weekly-report.yml)
 
-维护者周一接手仓库时，先看新 PR 去向，再决定跟进哪一条。周报通过 [AVA 的 GitHub 数据源](https://ava.antv.vision/zh/documentation/data/online-services/github/)执行[周活动 SQL](weekly-activity.sql) 和[待跟进 SQL](follow-up.sql)。GitHub Actions 每周一北京时间 09:30 计划运行，也能手动换仓。公开页免登录，显示最近成功采集的快照。
+打开周报，先看仓库和周期下方的首条建议。点编号进入原帖，点「跟进建议与依据」查看审阅、冲突和讨论证据。Markdown、对账文件和样例在「资料与核对」中。
+
+周报通过 [AVA 的 GitHub 数据源](https://ava.antv.vision/zh/documentation/data/online-services/github/)执行[周活动 SQL](weekly-activity.sql) 和[待跟进 SQL](follow-up.sql)。GitHub Actions 每周一北京时间 09:30 计划运行，也能手动换仓。公开页免登录，显示最近成功采集的快照。
 
 ## [本周变化](https://cai-56.github.io/ava-pr-follow-up-report/#weekly-brief)
 
@@ -61,7 +63,9 @@
 
 定时运行是每周一北京时间 09:30（UTC 01:30）。运行页面的 Summary 显示计数，Artifacts 中的 `weekly-pr-follow-up` 包含完整 `report.md`。 [Workflow](.github/workflows/weekly-report.yml)
 
-本项目的公开站点从 [weekly-archive 数据分支](https://github.com/cai-56/ava-pr-follow-up-report/tree/weekly-archive/weeks) 读取旧刊。每个新刊期首次成功部署后，独立的 `retain` 任务追加当期两份 Markdown、对账 JSON、发布快照、来源说明、ZIP 和 SHA-256 清单。同周再次发布只刷新首页，历史解读可随校订更新。读取历史数据或核验失败会阻止发布。只有归档任务需要写入本仓库，查询任务仍为只读。单独换仓生成周报无需数据分支。
+本项目的公开站点从 [weekly-archive 数据分支](https://github.com/cai-56/ava-pr-follow-up-report/tree/weekly-archive/weeks) 读取旧刊。北京时间周一手动发布只刷新首页，给可能延迟的定时运行保留当期归档位置。周二起如仍缺本期归档，手动发布也可补存，来源标为手动发布。
+
+含新归档的页面部署成功后，独立的 `retain` 任务追加当期两份 Markdown、对账 JSON、发布快照、来源说明、ZIP 和 SHA-256 清单。同周再次发布只刷新首页，历史解读可随校订更新。读取历史数据或核验失败会阻止发布。只有归档任务需要写入本仓库，查询任务仍为只读。单独换仓生成周报无需数据分支。
 
 本地需要 Node.js 22.13 或更高版本。安装依赖后运行 `npm test` 和 `npm run report`，周报写入 `output/report.md`。
 
@@ -93,6 +97,8 @@ npm run report
 2. **核实进度。** 每批最多查 4 条 PR，分别读取当前提交、合并状态、正式审阅和普通评论。正式结论以其他人工审阅者各自最后的有效决定为准，分开标明旧提交的结论、待处理的审阅请求和当前提交的批准。最多附两条当前批准的原帖链接。
 3. **展示下一步。** 排除复查时已关闭或合入的候选。优先选择已核实的项目，同组依次看当前修改请求、已批准但有冲突的 PR、明确的讨论建议、其他当前批准或人工审阅反馈、其余冲突、旧结论和待审请求。证据相同时优先人工提交、合并状态已返回的项。机器人提交仍可入选。最多展示 5 条，首条与「建议先看」一致。其余候选可在列表下方展开，完整清单保留 AVA 采集时的全部命中项。[筛选规则](src/priority.mjs)
 
+若多条入选 PR 的下一步完全相同，网页和 Markdown 只写一次共同建议。点网页中的编号可定位到各自的标题和证据。合并建议保留原来的优先顺序，每条 PR 的原始动作也保留在 JSON 中。
+
 普通评论另查 PR 会话。跳过机器人、作者自己的初始说明、命令和简短致谢，展示其他用户最近一条有效评论的摘录、时间和原帖。对明确的修改措辞，结合后续作者回复、当前提交的提交者时间，提示确认进度、查看回复或核对新改动。时间比较使用评论的最后更新时间，提交时间无法证明实际推送时间或问题已经解决。评论按固定规则筛选，可能漏掉隐含意见，不能代替正式审阅。每项最多读取三页评论，每页 100 条，未核齐时显示提示并保留正式审阅状态。[讨论规则](src/discussion.mjs)
 
 GitHub 确认开放且非草稿的 PR 存在合并冲突时，周报保留审阅状态，将下一步改为先处理冲突，并附上 GitHub 合并状态链接。GitHub 还在计算合并状态时，周报稍后再读一次。仍无结论就标明待确认。审阅与合并信息读取于 AVA 快照之后。若审阅数据无法完整读取，该项标记为「审阅状态待核实」，并保留原帖链接。
@@ -105,7 +111,7 @@ GitHub 确认开放且非草稿的 PR 存在合并冲突时，周报保留审阅
 
 - 新增 Issue、新增 PR 和合入 PR 都用同一时间窗独立读取 GitHub Search，按编号和事件时间逐条核对。分页不完整、编号或时间不符会阻止发布。当前仓库的对账 JSON 可从公开页下载，也保存在 Actions 的 `weekly-pr-follow-up` 产物中。
 - 新开 PR 按采集时读取到的状态分组。已合入用 `merged_at` 与周一截点比较。仍开放含草稿。关闭未合入使用当前关闭时间，无法还原全部关闭和重开过程。若 AVA 与 Search 读到的状态或相关时间有差异，保留核对过的创建事件，并把去向单列为「状态待核」。仓库在周中建立时标出建仓时间。
-- 审阅信息未核齐的候选只能在已核实项不足时补位，并标明待核实。全部待核时隐藏「建议先看」。已批准的 PR 若有冲突，建议先同步分支，再确认审阅和其他合入条件。工具只读，不代替维护者发评论或分派工作。
+- 审阅信息未核齐的候选只能在已核实项不足时补位，并标明待核实。全部待核或没有可跟进项时，首屏显示「暂无建议」和原因。已批准的 PR 若有冲突，建议先同步分支，再确认审阅和其他合入条件。工具只读，不代替维护者发评论或分派工作。
 - 「本周值得看」的解读和来源限定仓库、周次与已对账合入编号。换周后不沿用旧解读，可从[精选归档](https://cai-56.github.io/ava-pr-follow-up-report/reports/highlights.md)查阅。自动统计和跟进建议每期独立生成。
 
 ## 查询与验证

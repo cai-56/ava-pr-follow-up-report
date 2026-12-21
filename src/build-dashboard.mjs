@@ -5,7 +5,8 @@ import { readWeeklyHighlights } from './weekly-highlights.mjs';
 import { publishArchive, publishHome } from './publish-archive.mjs';
 import { targets } from './weekly-snapshots.mjs';
 
-const period = reportPeriod(new Date());
+const now = new Date();
+const period = reportPeriod(now);
 const expectedEnd = beijingTime(period.end);
 const project = 'https://github.com/cai-56/ava-pr-follow-up-report';
 const runId = process.env.GITHUB_RUN_ID ?? '';
@@ -43,11 +44,12 @@ const dashboard = {
 };
 await writeFile('output/pages/reports.json', JSON.stringify(dashboard), 'utf8');
 const { dates, additions } = await publishArchive('output/pages', editions, {
+  now,
   history: process.env.ARCHIVE_HISTORY,
   pending: process.env.ARCHIVE_PENDING,
   event: process.env.GITHUB_EVENT_NAME,
 });
-await publishHome('output/pages', dashboard, dates);
+await publishHome('output/pages', dashboard, dates, process.env.GITHUB_EVENT_NAME);
 console.log('Published editions:', dates.join(', '), 'to persist:', additions.join(', ') || 'none');
 if (process.env.GITHUB_OUTPUT) {
   await appendFile(process.env.GITHUB_OUTPUT, `new_editions=${additions.length > 0}\n`);

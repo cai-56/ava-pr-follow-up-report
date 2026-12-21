@@ -37,11 +37,11 @@ function card(report) {
     : '本次没有可推荐的优先跟进项，可从周报查看完整清单。';
   return `<article class="archive-repo">
     <div class="section-title"><h2>${escape(name)}</h2><span class="small">采集于 ${escape(snapshotAt.slice(0, 16))}</span></div>
+    <p class="lead-action">${action}</p>
     <div class="archive-counts">${links.join('')}</div>
     ${changes}
     <p>${escape(report.outcomes.mergeText)}</p>
     ${report.priorityNote ? `<p class="small">${escape(report.priorityNote)}</p>` : ''}
-    <p class="lead-action">${action}</p>
     ${discussion && /^https:\/\/github\.com\//.test(discussion.url) ? `<a class="utility" href="${escape(discussion.url)}">查看普通评论 ↗</a>` : ''}
     <div class="archive-files">
       <a class="utility" href="reports/${id}.md" download>原始周报 ↓</a>
@@ -152,16 +152,20 @@ export async function publishArchive(pages, editions, options) {
   return { dates: weeks.map(w => w.week), additions };
 }
 
-export async function publishHome(pages, { runUrl, reports }, dates) {
+export async function publishHome(pages, { runUrl, reports }, dates, event) {
   const week = reports[0].periodEnd.slice(0, 10);
-  const current = dates.includes(week) ? `archive/${week}/` : 'archive/';
+  const archived = dates.includes(week);
+  const current = archived ? `archive/${week}/` : 'archive/';
+  const archiveLabel = archived ? '本期归档' : '历期归档';
+  const runLabel = event === 'schedule' ? '定时运行' : event === 'workflow_dispatch'
+    ? (archived ? '手动刷新' : '手动刷新 · 本期待归档') : '运行记录';
   const summary = `<section id="static-summary" aria-label="两库周报摘要">
     <p class="scope">${escape(periodText(reports[0]))}点击数字可在 GitHub 核对。</p>
     <div class="archive-cards">${reports.map(card).join('')}</div>
     <div class="provenance">
       <div class="archive-files">
-        <a class="utility" href="${current}">阅读本期归档 →</a>
-        <a class="utility" href="${escape(runUrl)}">本次运行 ↗</a>
+        <a class="utility" href="${current}">${archiveLabel} →</a>
+        <a class="utility" href="${escape(runUrl)}">${runLabel} ↗</a>
         <a class="utility" href="reports/empty-week.md">真实空周样例 ↓</a>
       </div>
       <span id="load-status" role="status">摘要可直接阅读，载入交互版后可切换仓库与筛选。</span>
@@ -169,8 +173,10 @@ export async function publishHome(pages, { runUrl, reports }, dates) {
   </section>`;
   const css = await styles;
   const html = (await site('index.html'))
+    .replace('src="dashboard.js"', `src="dashboard.js?run=${encodeURIComponent(runUrl.split('/').pop())}"`)
     .replace('<!-- styles -->', () => `<style>${css}</style>`)
     .replace('<!-- summary -->', () => summary)
-    .replace('<!-- current -->', () => `<a class="utility" href="${current}">本期归档 ↗</a>`);
+    .replace('<!-- trigger -->', runLabel)
+    .replace('<!-- current -->', () => `<a class="utility" href="${current}">${archiveLabel} ↗</a>`);
   await writeFile(join(pages, 'index.html'), html);
 }

@@ -40,15 +40,25 @@
         </dl>
         <div class="report-links">
           <!-- current -->
-          <a id="run-link" class="utility" href="https://github.com/cai-56/ava-pr-follow-up-report/actions">运行记录 <span aria-hidden="true">↗</span></a>
-          <a class="utility" href="https://github.com/cai-56/ava-pr-follow-up-report/tree/main/examples/verified">样例与复核 <span aria-hidden="true">↗</span></a>
           <a class="utility" id="highlights-link" href="#weekly-highlights" hidden>本周精选 ↓</a>
-          <a class="utility" href="reports/highlights.md">历期精选 <span aria-hidden="true">↗</span></a>
-          <a id="markdown-link" class="utility" href="reports/avernet.md" download>下载 Markdown <span aria-hidden="true">↓</span></a>
-          <a id="activity-audit-link" class="utility" download hidden>下载对账 JSON <span aria-hidden="true">↓</span></a>
-          <a class="utility" href="reports/empty-week.md" download="raft-engine-empty-week-2026-11-09.md">真实空周样例 <span aria-hidden="true">↓</span></a>
+          <a id="run-link" class="utility" href="https://github.com/cai-56/ava-pr-follow-up-report/actions"><!-- trigger --> <span aria-hidden="true">↗</span></a>
+          <details class="resources">
+            <summary class="utility">资料与核对</summary>
+            <div>
+              <a id="markdown-link" class="utility" href="reports/avernet.md" download>下载 Markdown ↓</a>
+              <a id="activity-audit-link" class="utility" download hidden>下载对账 JSON ↓</a>
+              <a class="utility" href="https://github.com/cai-56/ava-pr-follow-up-report/tree/main/examples/verified">样例与复核 ↗</a>
+              <a class="utility" href="reports/empty-week.md" download="raft-engine-empty-week-2026-11-09.md">真实空周样例 ↓</a>
+              <a class="utility" href="reports/highlights.md">历期精选 ↗</a>
+            </div>
+          </details>
         </div>
       </section>
+      <aside class="focus-panel" id="focus-panel" aria-labelledby="focus-heading">
+        <h2 id="focus-heading">建议先看</h2>
+        <div id="focus-body"></div>
+        <a id="focus-detail" class="utility" href="#priority-reviews">跟进建议与依据 ↓</a>
+      </aside>
       <p class="notice" id="coverage" hidden></p>
 
       <dl class="metrics" aria-label="本期指标">
@@ -103,10 +113,6 @@
           </div>
           <p id="outcome-warning" class="small" hidden>两次读取未核齐的状态已单列，未计入其他分组。</p>
         </div>
-        <aside class="focus-panel" id="focus-panel" aria-labelledby="focus-heading" hidden>
-          <h2 id="focus-heading">建议先看</h2>
-          <div id="focus-body"></div>
-        </aside>
         <div id="outcome-detail" class="outcome-detail" hidden>
           <div class="section-title">
             <h3 id="outcome-title" aria-live="polite"></h3>
@@ -120,6 +126,7 @@
       <section class="section" id="priority-reviews" aria-labelledby="priority-heading">
         <div class="section-title"><h2 id="priority-heading">优先跟进</h2><a class="utility" href="#all-prs">查看完整清单 <span aria-hidden="true">↓</span></a></div>
         <p class="small" id="priority-explainer"></p>
+        <div id="shared-actions"></div>
         <ul id="priority" class="priority-list"></ul>
         <p id="priority-empty" class="notice" hidden>当前没有符合条件的待跟进 PR。</p>
         <details id="candidate-details" hidden>

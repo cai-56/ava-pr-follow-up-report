@@ -101,3 +101,29 @@ test('an explicitly automated report under a user login cannot displace a real s
   const discussion = latestDiscussion('https://github.com/owner/repo/pull/7', { user: { id: 1 } }, [comment, automated]);
   assert.equal(discussion.url, 'https://github.com/owner/repo/pull/7#issuecomment-1');
 });
+
+test('shared advice appears once even for separated PRs, keeping their order, evidence and individual actions', () => {
+  const rows = [1, 2, 3, 4, 5, 6].map(row);
+  const actions = ['先解决冲突。', '查看最新回复。', '先解决冲突。', '确认复审时间。', '查看最新回复。', '确认复审时间。'];
+  const reviews = new Map(rows.map(({ number }, i) => [number, note('已有人工批准', {
+    action: actions[i], evidence: [{ label: '批准', url: 'https://github.com/owner/project/pull/' + number + '#review-' + number }],
+  })]));
+  const { data, markdown, summary } = render(rows, reviews);
+  assert.deepEqual(data.priority, [1, 2, 3, 4, 5]);
+  assert.deepEqual(data.sharedActions, [
+    { action: actions[0], numbers: [1, 3] }, { action: actions[1], numbers: [2, 5] },
+  ]);
+  assert.equal(data.focus.action, actions[0]);
+  assert.deepEqual(data.rows.map(pr => pr.action), actions);
+  for (const text of [markdown, summary]) {
+    assert.ok(text.indexOf('建议先看') < text.indexOf('## 优先跟进'));
+    for (const action of new Set(actions)) assert.equal(text.split(action).length, 2);
+    assert.deepEqual([...text.matchAll(/#review-(\d+)/g)].map(m => Number(m[1])), data.priority);
+    assert.match(text, /共同建议 1.*`#1`、`#3`/);
+    assert.match(text, /共同建议 2.*`#2`、`#5`/);
+  }
+  const unique = render(rows.slice(0, 2), reviews);
+  assert.equal(unique.data.sharedActions, undefined);
+  assert.doesNotMatch(unique.markdown, /共同建议/);
+  assert.equal(unique.markdown.split(actions[0]).length, 2);
+});

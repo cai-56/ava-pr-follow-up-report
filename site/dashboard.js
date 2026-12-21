@@ -1,4 +1,5 @@
 const element = id => document.getElementById(id);
+const snapshotQuery = new URL(document.currentScript.src).search;
 const pageSize = 20;
 const filters = [...document.querySelectorAll('[data-filter]')];
 const numberFormat = new Intl.NumberFormat('zh-CN');
@@ -37,8 +38,10 @@ function reasons(pr) {
   return group;
 }
 
-function priorityRow(pr) {
+function priorityRow(pr, group) {
   const item = node('li', pr.newcomer ? 'priority-row newcomer' : 'priority-row');
+  item.id = 'priority-pr-' + pr.number;
+  item.tabIndex = -1;
   const body = node('div', 'priority-body');
   body.append(prLink(pr));
   if (pr.review) {
@@ -48,7 +51,13 @@ function priorityRow(pr) {
     if (pr.review.mergePending) state.append(document.createTextNode(' · 合并状态待确认'));
     body.append(state);
   }
-  body.append(node('p', 'action', pr.action));
+  if (group) {
+    const back = node('a', 'action-ref', group.label + ' ↑');
+    back.href = '#' + group.id;
+    (body.querySelector('.review-state') || body).append(back);
+  } else {
+    body.append(node('p', 'action', pr.action));
+  }
   if (pr.review?.discussion) {
     const note = pr.review.discussion;
     const panel = node('div', 'conversation');
@@ -75,9 +84,45 @@ function priorityRow(pr) {
   return item;
 }
 
+function showFocus(report, rowsByNumber) {
+  const { focus } = report;
+  const body = element('focus-body');
+  const pr = focus && rowsByNumber.get(focus.number);
+  element('focus-panel').classList.toggle('no-focus', !pr);
+  element('focus-heading').textContent = pr ? '建议先看' : '暂无建议';
+  element('focus-detail').textContent = pr ? '跟进建议与依据 ↓' : '查看跟进清单 ↓';
+  if (!pr) {
+    body.textContent = report.priorityEmpty || '候选 PR 的审阅状态尚待核实。';
+    return;
+  }
+  const link = node('a', 'focus-link', '#' + pr.number + ' 原帖 ↗');
+  link.href = pr.url;
+  link.title = pr.title;
+  link.setAttribute('aria-label', '打开 #' + pr.number + ' 原帖 · ' + pr.title);
+  body.replaceChildren(link, node('span', 'focus-reason', focus.reason));
+}
+
 function showPriority(report, rowsByNumber) {
   const priority = report.priority.map(number => rowsByNumber.get(number));
-  element('priority').replaceChildren(...priority.map(priorityRow));
+  const references = new Map();
+  const shared = report.sharedActions || [];
+  element('shared-actions').replaceChildren(...shared.map(({ action, numbers }, index) => {
+    const label = shared.length > 1 ? '共同建议 ' + (index + 1) : '共同建议';
+    const block = node('div', 'shared-action');
+    block.id = 'action-' + numbers[0];
+    block.tabIndex = -1;
+    block.append(node('strong', '', label + ' · ' + numbers.length + ' 条'));
+    for (const number of numbers) {
+      const link = node('a', 'mono', '#' + number);
+      link.href = '#priority-pr-' + number;
+      link.setAttribute('aria-label', '查看 #' + number + ' 的跟进依据');
+      block.append(link);
+      references.set(number, { label, id: block.id });
+    }
+    block.append(node('span', '', action));
+    return block;
+  }));
+  element('priority').replaceChildren(...priority.map(pr => priorityRow(pr, references.get(pr.number))));
   element('priority-explainer').textContent = (report.priorityNote || '')
     + '普通评论与正式审阅分列，回复或新提交不代表问题已解决。';
   const empty = element('priority-empty');
@@ -279,27 +324,13 @@ function selectOutcome(key, updateUrl = true) {
   }
 }
 
-function showDigest(report, rowsByNumber, initialOutcome) {
-  const { outcomes, focus, coverage, weeklyMerged } = report;
+function showDigest(report, initialOutcome) {
+  const { outcomes, coverage, weeklyMerged } = report;
   element('coverage').hidden = !coverage;
   element('coverage').textContent = coverage || '';
   element('merged-metric').hidden = !weeklyMerged;
   element('metric-merged').textContent = numberFormat.format(weeklyMerged?.count ?? 0);
-  element('outcomes').hidden = !outcomes && !focus;
-  element('outcome-panel').hidden = !outcomes;
-  element('focus-panel').hidden = !focus;
-  if (focus) {
-    const pr = rowsByNumber.get(focus.number);
-    const body = element('focus-body');
-    body.replaceChildren(prLink(pr), node('p', 'focus-reason', focus.reason), node('p', 'focus-action', focus.action));
-    const evidence = node('div', 'review-evidence');
-    for (const source of pr.review.evidence) {
-      const link = node('a', 'utility', source.label + ' ↗');
-      link.href = source.url;
-      evidence.append(link);
-    }
-    body.append(evidence);
-  }
+  element('outcomes').hidden = !outcomes;
   if (!outcomes) return;
   element('outcome-heading').textContent = outcomes.opened
     ? '本周新开的 ' + numberFormat.format(outcomes.opened) + ' 条 PR 去了哪里？' : '本周 PR 动态';
@@ -383,8 +414,9 @@ function showReport(report, initialOutcome) {
     if (count !== undefined) metric.textContent = label + ' ' + numberFormat.format(count) + ' 个';
   }
   const rowsByNumber = new Map(report.rows.map(pr => [pr.number, pr]));
+  showFocus(report, rowsByNumber);
   showWeeklyBrief(report);
-  showDigest(report, rowsByNumber, initialOutcome);
+  showDigest(report, initialOutcome);
   showPriority(report, rowsByNumber);
   showWeeklyHighlights(report.highlights);
   showWeeklyMerges(report);
@@ -393,7 +425,7 @@ function showReport(report, initialOutcome) {
 
 async function start() {
   try {
-    const response = await fetch('reports.json', { signal: AbortSignal.timeout(15000) });
+    const response = await fetch('reports.json' + snapshotQuery, { signal: AbortSignal.timeout(15000) });
     if (!response.ok) throw new Error('Report snapshot is unavailable.');
     const { runUrl, reports } = await response.json();
     const requested = new URLSearchParams(location.search).get('repo');
