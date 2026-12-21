@@ -80,7 +80,8 @@ test('successive builds keep earlier weeks, sort across years and freeze the fir
   const next = join(root, 'fresh-runner');
   await mkdir(join(next, 'reports'), { recursive: true });
   await emptyWeek(next, '2027-01-04', 13);
-  const c = await publishArchive(next, [], { history: pending, pending: second, event: 'workflow_dispatch' });
+  const c = await publishArchive(next, [], { history: pending, pending: second, event: 'workflow_dispatch',
+    now: new Date('2027-01-04T16:00:00Z') });
   assert.deepEqual(c.dates, ['2027-01-04', '2026-12-28', '2026-12-14']);
   assert.deepEqual(c.additions, ['2027-01-04']);
   const index = await read(join(next, 'archive/index.html'));
@@ -96,6 +97,37 @@ test('successive builds keep earlier weeks, sort across years and freeze the fir
   for (const file of zip.getEntries()) {
     assert.deepEqual(file.getData(), await readFile(join(previous, file.entryName)));
   }
+});
+
+test('a Monday refresh validates receipts and leaves the dated edition for a delayed scheduled run', async t => {
+  const { pages, pending, root } = await setup(t);
+  const week = '2026-12-21';
+  const manual = await emptyWeek(pages, week, 21);
+  const options = { pending, event: 'workflow_dispatch', now: new Date('2026-12-20T16:00:00Z') };
+  const preview = await publishArchive(pages, [], options);
+  assert.ok(!preview.additions.includes(week) && !preview.dates.includes(week));
+  await assert.rejects(read(join(pending, week, 'reports.json')), /ENOENT/);
+  await publishHome(pages, manual, preview.dates, options.event);
+  const html = await read(join(pages, 'index.html'));
+  assert.match(html, /手动刷新 · 本期待归档/);
+  assert.ok(html.includes(manual.runUrl) && html.includes('href="archive/"'));
+  assert.doesNotMatch(html, /本期归档|archive\/2026-12-21/);
+  assert.ok(html.indexOf('id="focus-panel"') < html.indexOf('class="metrics"'));
+  assert.match(html, /没有可推荐/);
+  manual.reports[0].counts.issues = 1;
+  await writeFile(join(pages, 'reports.json'), JSON.stringify(manual));
+  await assert.rejects(stageWeeks(pages, options), /avernet issues/);
+  const scheduled = await emptyWeek(pages, week, 22);
+  const actual = await publishArchive(pages, [], {
+    history: pending, pending: join(root, 'scheduled'), event: 'schedule', now: new Date('2026-12-21T15:59:59Z'),
+  });
+  assert.deepEqual(actual.additions, [week]);
+  await publishHome(pages, scheduled, actual.dates, 'schedule');
+  const live = await read(join(pages, 'index.html'));
+  assert.ok(live.includes('定时运行') && live.includes('archive/2026-12-21/') && !live.includes('手动刷新'));
+  const zip = new AdmZip(join(root, 'scheduled', week, 'AVA-1131-weekly-2026-12-21.zip'));
+  assert.deepEqual(JSON.parse(zip.readAsText('reports.json')), scheduled);
+  assert.equal(JSON.parse(zip.readAsText('publication.json')).event, 'schedule');
 });
 
 test('a refreshed dashboard cannot replace the original scheduled ZIP and run', async t => {

@@ -1,6 +1,6 @@
 import { buildOutcomes, describeOutcomes, pickNext } from './outcomes.mjs';
 import { buildWeeklyBrief } from './weekly-brief.mjs';
-import { selectCandidates, selectPriority, unverified } from './priority.mjs';
+import { selectCandidates, selectPriority, sharedActions, unverified } from './priority.mjs';
 
 const day = 24 * 60 * 60 * 1000;
 const beijingOffset = 8 * 60 * 60 * 1000;
@@ -89,9 +89,9 @@ function suggestedAction(pr) {
     : '回看最新讨论，确认下一步和跟进人。';
 }
 
-function renderPriority(repository, pr, firstContributorLabel, review) {
+function renderPriority(repository, pr, firstContributorLabel, review, action) {
   const line = `- [#${pr.number}](${pullRequestUrl(repository, pr)}) ${markdownCell(pr.title)} — **${reasonsFor(pr, firstContributorLabel)}**，静置 ${pr.idle_days} 天。`;
-  if (!review) return line + suggestedAction(pr);
+  if (!review) return line + action;
   const evidence = review.evidence.map(link => `[${link.label}](${link.url})`).join(' · ');
   const blocker = review.blocker ? ` **${review.blocker}**。` : review.mergePending ? ' 合并状态待确认。' : '';
   const note = review.discussion;
@@ -100,7 +100,7 @@ function renderPriority(repository, pr, firstContributorLabel, review) {
       + note.excerpts.map(text => '    - ' + markdownCell(text)).join('\n')
     : review.discussionUnavailable ? '\n  - 普通评论未核齐，请回到原帖确认。' : '';
   const next = review.nextStep && !review.blocker ? ' · ' + review.nextStep : '';
-  return `${line} **${review.status}${next}**。${blocker}${markdownCell(review.action)} ${evidence}${context}`;
+  return `${line} **${review.status}${next}**。${blocker}${action} ${evidence}${context}`;
 }
 
 function briefLines(brief) {
@@ -174,6 +174,13 @@ export function renderReport({
   const outcomes = activityAudit && buildOutcomes(activityAudit, JSON.parse(activity.pr_records), mergedRecords);
   const priorityItems = selectPriority(candidates, reviews);
   const focus = pickNext(priorityItems, reviews);
+  const actionFor = pr => reviews.get(pr.number)?.action ?? suggestedAction(pr);
+  const shared = sharedActions(priorityItems.map(pr => ({ number: pr.number, action: actionFor(pr) })));
+  const groupLabel = index => shared.length > 1 ? '共同建议 ' + (index + 1) : '共同建议';
+  const advice = shared.flatMap(({ action, numbers }, index) => [
+    `**${groupLabel(index)}** · ${numbers.map(n => '`#' + n + '`').join('、')}  `,
+    markdownCell(action), '',
+  ]);
   const pending = candidates.filter(pr => unverified(reviews.get(pr.number))).length;
   const priorityNote = candidates.length
     ? `从 ${followUps.length} 条待跟进 PR 中选取 ${candidates.length} 条候选，结合审阅、冲突和讨论列出 ${priorityItems.length} 条。`
@@ -186,6 +193,7 @@ export function renderReport({
     : '';
   const brief = [];
   if (coverage) brief.push(coverage, '');
+  if (focus) brief.push(`**建议先看 [#${focus.number}](https://github.com/${repository}/pull/${focus.number})** · ${focus.reason}。`, '');
   const weeklyBrief = activityAudit && activity.issue_records
     ? buildWeeklyBrief(repository, JSON.parse(activity.issue_records), mergedRecords, activity.new_prs) : null;
   if (weeklyBrief) brief.push(...briefLines(weeklyBrief));
@@ -196,7 +204,6 @@ export function renderReport({
       brief.push('有 PR 的状态或时间未能在两次读取中核齐，已单列为「状态待核」。', '');
     }
   }
-  if (focus) brief.push(`**建议先看 [#${focus.number}](https://github.com/${repository}/pull/${focus.number})** · ${focus.reason}。${markdownCell(focus.action)}`, '');
   const weeklyMerged = mergedRecords && {
     count: mergedRecords.length,
     recent: mergedRecords.slice(0, 5).map(pr => ({
@@ -226,8 +233,13 @@ export function renderReport({
     `截至采集时仍开放的 PR 中，本期满 14 天未更新的非草稿 PR **${currentWeek.reachedThreshold}** 个，本期新开的首次贡献者 PR **${currentWeek.newcomerOpened}** 个。`,
     '',
     ...(priorityNote ? [priorityNote, ''] : []),
+    ...advice,
     ...(priorityItems.length
-      ? priorityItems.map(pr => renderPriority(repository, pr, firstContributorLabel, reviews.get(pr.number)))
+      ? priorityItems.map(pr => {
+        const index = shared.findIndex(group => group.numbers.includes(pr.number));
+        const action = index < 0 ? markdownCell(actionFor(pr)) : `见${groupLabel(index)}。`;
+        return renderPriority(repository, pr, firstContributorLabel, reviews.get(pr.number), action);
+      })
       : [priorityEmpty]),
     '',
     '## 本周动态',
@@ -295,6 +307,7 @@ export function renderReport({
     ...(highlights.length ? { highlights: highlights.map(entry => ({ ...entry, url: pullRequestUrl(repository, entry) })) } : {}),
     ...(activityAudit ? { activityAudit } : {}),
     priority: priorityItems.map(pr => pr.number),
+    ...(shared.length ? { sharedActions: shared } : {}),
     priorityCandidates: candidates.map(pr => pr.number),
     priorityNote,
     ...(!priorityItems.length ? { priorityEmpty } : {}),
@@ -312,7 +325,7 @@ export function renderReport({
       newcomerOpenedThisWeek: Boolean(pr.newcomer_opened_this_week),
       newcomerSource: pr.first_contributor_source ?? null,
       review: reviews.get(pr.number) ?? null,
-      action: reviews.get(pr.number)?.action ?? suggestedAction(pr),
+      action: actionFor(pr),
     })),
   };
   return { markdown: [...summary, ...details, ''].join('\n'), summary: [...summary, ''].join('\n'), data };

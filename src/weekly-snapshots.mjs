@@ -95,7 +95,7 @@ async function readWeek(root, week) {
 }
 
 // Only the first publication for a week is frozen. The live dashboard may refresh independently.
-export async function stageWeeks(pages, { history, pending, event } = {}) {
+export async function stageWeeks(pages, { history, pending, event, now = new Date() } = {}) {
   const weeks = new Map();
   const additions = [];
   async function stage(snapshot, saved) {
@@ -115,7 +115,9 @@ export async function stageWeeks(pages, { history, pending, event } = {}) {
   }
   if (event) {
     const fresh = await captureWeek(pages, event);
-    if (!weeks.has(fresh.week)) await stage(fresh, false);
+    // A manual refresh on publication day must not take a delayed schedule's archive slot.
+    const reserved = event === 'workflow_dispatch' && beijingTime(now).slice(0, 10) === fresh.week;
+    if (!reserved && !weeks.has(fresh.week)) await stage(fresh, false);
   }
   return { weeks: [...weeks.values()].sort((a, b) => b.week.localeCompare(a.week)), additions };
 }

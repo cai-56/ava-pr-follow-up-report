@@ -44,3 +44,15 @@ export function selectPriority(candidates, reviews) {
     })
     .slice(0, displayLimit);
 }
+
+// Group only identical instructions on the displayed shortlist. Keep PRs in evidence order.
+export function sharedActions(items) {
+  const groups = new Map();
+  for (const { number, action } of items) {
+    if (!action?.trim()) continue;
+    if (!groups.has(action)) groups.set(action, []);
+    groups.get(action).push(number);
+  }
+  return [...groups].filter(([, numbers]) => numbers.length > 1)
+    .map(([action, numbers]) => ({ action, numbers }));
+}
