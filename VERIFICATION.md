@@ -1,5 +1,17 @@
 # 周报验证记录
 
+## 2026 年 12 月 21 日 · 双仓定时发布
+
+北京时间 09:30 计划运行的 [第 45 次工作流](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/50753654864) 于 15:43:32 在 `main` 由 `schedule` 触发，15:45:45 完成，首次运行成功。[报告生成](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/50753654864/job/156616090297)、[Pages 部署](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/50753654864/job/156616729928) 和[归档](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/50753654864/job/156616977807)均成功。[上午手动刷新](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/50716902320)保留了本期归档位置。[原始快照](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-21/reports.json)的 `runUrl` 与[数据分支提交](https://github.com/cai-56/ava-pr-follow-up-report/commit/132afb74c1cfe7a260c832aa73bf1afcf7a738b5)均指向下午的定时运行。
+
+12 月 23 日按[当期周报](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-21/)中的六条 GitHub 查询重新分页核对。北京时间 12 月 14 日 00:00 至 21 日 00:00（不含），Avernet 新建 Issue、新开 PR、合入 PR 分别为 4、314、223，Raft Engine 分别为 0、1、1。每条事件的编号和时间均与当期对账文件一致。Avernet 的新增功能 76 条、问题修复 135 条、文档 2 条、其他 10 条，合计 223 条，按编号检查无重复、无遗漏。
+
+[校验清单](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-21/SHA256SUMS.txt)覆盖六个原始文件和归档 ZIP。下载到同一目录后，每个文件都可按清单核验。ZIP 的 SHA-256 为 `9e85e25ec4e0b3b93259b0b7da958321e5888c43667daff1fa0ef99f007df15c`。
+
+## 2026 年 12 月 23 日 · 评论摘录回归
+
+在仓库根目录执行 `node --test test/discussion.test.mjs`。用构造的评论验证 `Node <18 或 >22`、`@antv/ava@4.0.7` 等文本，检查 JSON 中的原文和 Markdown、Actions 摘要中的转义。独立的用户提及、引用和围栏代码继续过滤。此次修复用于后续生成，12 月 21 日的原件保持不变。
+
 ## 2026 年 12 月 16 日 · 自动摘要和普通评论
 
 [GPT-Vis 手动运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/49711621378) 在功能分支 [6890c9f](https://github.com/cai-56/ava-pr-follow-up-report/commit/6890c9f7754b838331d3e806c0d4de1ead594502) 上执行，未刷新公开双仓页。[周报](examples/gpt-vis-2026-12-14/report.md) 和[对账 JSON](examples/gpt-vis-2026-12-14/activity-audit.json) 取自该次 Actions 产物。下载的 ZIP 文件 SHA-256 为 `4c4f89cb8ccc5c7730c23a2acbede4ed650ba910b52be7b259a2d8153e6c1e74`。

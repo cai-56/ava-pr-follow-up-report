@@ -3,6 +3,7 @@ import test from 'node:test';
 import { latestDiscussion, withDiscussion } from '../src/discussion.mjs';
 import { collectPriorityReviews, evaluateReviewState } from '../src/review-status.mjs';
 import { pickNext } from '../src/outcomes.mjs';
+import { renderReport, reportPeriod } from '../src/report.mjs';
 
 const base = 'https://github.com/owner/project/pull/458';
 const user = id => ({ id, type: 'User', login: 'user' + id });
@@ -52,6 +53,50 @@ test('ignores bots, the author, commands, quotes, fenced code, reactions and hid
   const question = latestDiscussion(base, pull, [comment(7, 2, 'What happens with long strings?')]);
   assert.equal(question.suggestion, false);
   assert.equal(withDiscussion(original, question, null).nextStep, undefined);
+});
+
+test('preserves version ranges, package scopes and versions while dropping standalone mentions', () => {
+  const text = '请补充 @antv/ava@4.0.7 在 Node <18 或 >22 的测试。';
+  const message = '@reviewer ' + text.replace('@antv/ava@4.0.7', '`@antv/ava@4.0.7`');
+  const discussion = latestDiscussion(base, pull, [comment(2, 2, message)]);
+  assert.deepEqual(discussion.excerpts, [text]);
+  assert.equal(discussion.suggestion, true);
+  const points = '- 检查 ava@4.0.7 与 @antv/ava@4.*。\n- Node >= 18 且 <= 22。\n- 数值 a < b && b > c。';
+  assert.deepEqual(latestDiscussion(base, pull, [comment(2, 2, points)]).excerpts, [
+    '检查 ava@4.0.7 与 @antv/ava@4.*。', 'Node >= 18 且 <= 22。', '数值 a < b && b > c。',
+  ]);
+  assert.equal(latestDiscussion(base, pull, [comment(2, 2, '@reviewer @another-user')]), null);
+  const linked = latestDiscussion(base, pull, [comment(2, 2, '<https://example.org> **请补充** Node <18 的测试。')]);
+  assert.deepEqual(linked.excerpts, ['请补充 Node <18 的测试。']);
+  assert.equal(linked.suggestion, true);
+});
+
+test('keeps leading numeric bounds while ignoring quoted requests and fenced examples', () => {
+  for (const bound of ['>22', '>= 22', '<18', '<=18']) {
+    const text = bound + ' 时需要额外检查。';
+    const discussion = latestDiscussion(base, pull, [comment(2, 2,
+      '> please fix this\n>quoted text\n~~~js\nplease add tests\n~~~\n' + text)]);
+    assert.deepEqual(discussion.excerpts, [text]);
+    assert.equal(discussion.suggestion, false);
+  }
+});
+
+test('stores literal comparison signs in JSON and escapes them once in both Markdown outputs', () => {
+  const text = '请核对 Node <18 或 >22 与 <em>beta</em> & @antv/ava@4.0.7。';
+  const review = withDiscussion(original, latestDiscussion(base, pull, [comment(2, 2, text)]), null);
+  const snapshotAt = new Date('2026-12-21T07:44:00Z');
+  const { data, markdown, summary } = renderReport({
+    repository: 'owner/project', snapshotAt, period: reportPeriod(snapshotAt),
+    activity: { new_issues: 0, new_prs: 0 }, reviews: new Map([[458, review]]),
+    followUps: [{ number: 458, title: 'fix: Node <18 或 >22', idle_days: 20, stale_non_draft: true }],
+  });
+  assert.deepEqual(data.rows[0].review.discussion.excerpts, [text]);
+  for (const output of [markdown, summary]) {
+    assert.ok(output.includes('fix: Node &lt;18 或 &gt;22'));
+    assert.ok(output.includes('Node &lt;18 或 &gt;22 与 &lt;em&gt;beta&lt;/em&gt; &amp; @antv/ava@4.0.7。'));
+    assert.ok(output.includes(base + '#issuecomment-2'));
+    assert.doesNotMatch(output, /<em>|&amp;lt;/);
+  }
 });
 
 test('preserves formal decisions, drafts and missing-review warnings even with a newer comment', () => {

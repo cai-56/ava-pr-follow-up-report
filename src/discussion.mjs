@@ -3,9 +3,12 @@
 function linesOf(body) {
   return body.replace(/<!--[\s\S]*?(?:-->|$)/g, '').replace(/(```|~~~)[\s\S]*?(?:\1|$)/g, '')
     .split(/\r?\n/).map(line => line.trim())
-    .filter(line => line && !/^(?:>|\/\w|<!--)/.test(line))
-    .map(line => line.replace(/https?:\/\/\S+/g, '').replace(/@[\w-]+/g, '')
-      .replace(/[`*<>]/g, '').trim())
+    // Keep numeric bounds like >22 and >= 18. A leading "> " still quotes another comment.
+    .filter(line => line && !/^(?:>(?!\d|=\s*\d)|\/\w|<!--)/.test(line))
+    // Keep technical text literal. Markdown escapes it on output and the dashboard uses textContent.
+    .map(line => line.replace(/<https?:\/\/[^>\s]+>|https?:\/\/\S+/g, '').replace(/`/g, '')
+      .replace(/(^|\s)(\*{1,2})([^*\s][^*]*)\2/g, '$1$3')
+      .replace(/(^|\s)@[\w-]+(?=$|[\s,.:;!?，。：；！？、])/g, '$1').trim())
     .filter(line => /[\p{L}\p{N}]/u.test(line) && !/^(?:thx|thanks?(?: you)?|lgtm|谢谢|感谢|收到|好的|ok)[.!！。\s]*$/i.test(line));
 }
 

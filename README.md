@@ -1,12 +1,28 @@
 # 给开源维护者的待跟进 PR 周报
 
-[打开周报](https://cai-56.github.io/ava-pr-follow-up-report/) · [查看仍开放的新 PR](https://cai-56.github.io/ava-pr-follow-up-report/?repo=avernet&outcome=open#outcomes) · [试读首次贡献者案例](https://cai-56.github.io/ava-pr-follow-up-report/?repo=raft-engine) · [运行与离线核验](examples/verified/) · [手动生成](https://github.com/cai-56/ava-pr-follow-up-report/actions/workflows/weekly-report.yml)
+[打开周报](https://cai-56.github.io/ava-pr-follow-up-report/) · [12 月 21 日刊](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-21/) · [定时运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/50753654864) · [手动生成](https://github.com/cai-56/ava-pr-follow-up-report/actions/workflows/weekly-report.yml) · [离线核验](examples/verified/)
 
 打开周报，先看仓库和周期下方的首条建议。点编号进入原帖，点「跟进建议与依据」查看审阅、冲突和讨论证据。Markdown、对账文件和样例在「资料与核对」中。
 
 周报通过 [AVA 的 GitHub 数据源](https://ava.antv.vision/zh/documentation/data/online-services/github/)执行[周活动 SQL](weekly-activity.sql) 和[待跟进 SQL](follow-up.sql)。GitHub Actions 每周一北京时间 09:30 计划运行，也能手动换仓。公开页免登录，显示最近成功采集的快照。
 
+## 12 月 21 日刊 · 哪些 PR 还需要人跟进？
+
+统计区间为北京时间 2026 年 12 月 14 日 00:00 至 21 日 00:00，不含结束时刻。下表链接指向当期原件，审阅状态以采集时为准。
+
+| 仓库周报 | 新建 Issue | 新开 PR | 合入 PR | 逐条核对 |
+|---|---:|---:|---:|---|
+| [Avernet](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-21/reports/avernet.md) | 4 | 314 | 223 | [编号和时间](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-21/reports/avernet-activity-audit.json) |
+| [Raft Engine](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-21/reports/raft-engine.md) | 0 | 1 | 1 | [编号和时间](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-21/reports/raft-engine-activity-audit.json) |
+
+- **Avernet** 的 223 条合入中，202 条当周新开，21 条来自往周。优先跟进的 5 条中，4 条已获人工批准但仍有冲突。例如 [#4620 的批准记录](https://github.com/inclusionAI/Avernet/pull/4620#pullrequestreview-6124545081)对应当时的提交，下一步是请作者同步分支、处理冲突，再确认审阅状态。
+- **Raft Engine** 本期唯一合入的 [#417](https://github.com/tikv/raft-engine/pull/417) 提交于 12 月 4 日。当周新开的 [#419](https://github.com/tikv/raft-engine/pull/419) 带有首次贡献者标签，采集时仍开放，只有机器人审阅。维护者可先确认谁来做首轮人工评审。
+
+[定时发布原始 ZIP](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-21/AVA-1131-weekly-2026-12-21.zip) · [校验值](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-21/SHA256SUMS.txt) · [同日手动运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/50716902320) · [发布验证记录](VERIFICATION.md)
+
 ## [本周变化](https://cai-56.github.io/ava-pr-follow-up-report/#weekly-brief)
+
+交互版可[查看仍开放的新 PR](https://cai-56.github.io/ava-pr-follow-up-report/?repo=avernet&outcome=open#outcomes)或[切换到首次贡献者案例](https://cai-56.github.io/ava-pr-follow-up-report/?repo=raft-engine)，内容随最新一期更新。
 
 **[GPT-Vis 换仓实跑](examples/gpt-vis-2026-12-14/report.md)** · [Actions 运行](https://github.com/cai-56/ava-pr-follow-up-report/actions/runs/49711621378) · [对账文件](examples/gpt-vis-2026-12-14/activity-audit.json)
 
@@ -20,7 +36,7 @@
 
 首页打开就能读到两个仓库的统计周期、三项活动数字和优先跟进建议。交互版载入后可以切换仓库和筛选 PR。网络较慢、脚本被拦截或数据请求失败时，摘要、原帖链接和下载入口仍可使用。
 
-每个刊期都有固定地址。可对照 [12 月 7 日刊](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-07/) 和 [12 月 14 日刊](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-14/)，查看两周的合入构成、维护建议与精选解读。刊期是统计截止日，采集和发布时间另列。
+每个刊期都有固定地址。可对照 [12 月 7 日刊](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-07/)、[12 月 14 日刊](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-14/) 和 [12 月 21 日刊](https://cai-56.github.io/ava-pr-follow-up-report/archive/2026-12-21/)，查看连续三周的合入构成和维护建议。刊期是统计截止日，采集和发布时间另列。
 
 ### 12 月 14 日刊 · 定时发布归档
 
