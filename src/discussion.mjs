@@ -1,3 +1,16 @@
+// Strip the destination, not the label or suffix in [pkg](url)@4.0.7.
+// Allow a parenthesized URL segment and an optional link title.
+const inlineLink = /\[([^[\]]+)\]\(\s*(?:<https?:\/\/[^>\s]+>|https?:\/\/(?:[^\s()<>]|\([^\s()]*\))+)(?:\s+(?:"[^"]*"|'[^']*'|\([^()]*\)))?\s*\)/gi;
+const reviewSubject = /^<?https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+(#discussion_r\d+)>?(?=\s)/i;
+
+function withoutUrls(line) {
+  const labeled = line.replace(inlineLink, '$1');
+  const anchor = labeled.match(reviewSubject)?.[1];
+  const text = labeled.replace(/<https?:\/\/[^>\s]+>|https?:\/\/[^\s<>，。！？；：、]+/gi, '');
+  // Only keep a review reference as the subject of a sentence. Ignore link-only lines.
+  return anchor && /[\p{L}\p{N}]/u.test(text) ? anchor + text : text;
+}
+
 // Comments in the Conversation tab are evidence of discussion only.
 // Ignore quoted text, code blocks and bot commands before looking for change requests.
 function linesOf(body) {
@@ -6,7 +19,7 @@ function linesOf(body) {
     // Keep numeric bounds like >22 and >= 18. A leading "> " still quotes another comment.
     .filter(line => line && !/^(?:>(?!\d|=\s*\d)|\/\w|<!--)/.test(line))
     // Keep technical text literal. Markdown escapes it on output and the dashboard uses textContent.
-    .map(line => line.replace(/<https?:\/\/[^>\s]+>|https?:\/\/\S+/g, '').replace(/`/g, '')
+    .map(line => withoutUrls(line).replace(/`/g, '')
       .replace(/(^|\s)(\*{1,2})([^*\s][^*]*)\2/g, '$1$3')
       .replace(/(^|\s)@[\w-]+(?=$|[\s,.:;!?，。：；！？、])/g, '$1').trim())
     .filter(line => /[\p{L}\p{N}]/u.test(line) && !/^(?:thx|thanks?(?: you)?|lgtm|谢谢|感谢|收到|好的|ok)[.!！。\s]*$/i.test(line));
