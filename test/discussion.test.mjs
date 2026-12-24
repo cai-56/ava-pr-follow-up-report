@@ -71,6 +71,33 @@ test('preserves version ranges, package scopes and versions while dropping stand
   assert.equal(linked.suggestion, true);
 });
 
+test('keeps link text, package suffixes and adjacent version bounds in a comment', () => {
+  const message = '请补充 [`@antv/ava`](https://www.npmjs.com/package/@antv/ava)@4.0.7 的测试。';
+  const linked = latestDiscussion(base, pull, [comment(2, 2, message)]);
+  assert.deepEqual(linked.excerpts, ['请补充 @antv/ava@4.0.7 的测试。']);
+  assert.equal(linked.suggestion, true);
+  const titled = "请补充 [Node](https://nodejs.org '文档')@18 和 @antv/ava@4.0.7。";
+  assert.deepEqual(latestDiscussion(base, pull, [comment(2, 2, titled)]).excerpts, [
+    '请补充 Node@18 和 @antv/ava@4.0.7。',
+  ]);
+  const bounds = '见[兼容表](https://example.org/doc(v2))：Node<18或>22不支持。';
+  const points = '- ' + bounds + '\n- [Node](https://nodejs.org/ "官网") >=18 且 <23。\n- @antv/ava@4.*需复查。 https://example.org/doc';
+  assert.deepEqual(latestDiscussion(base, pull, [comment(2, 2, points)]).excerpts, [
+    '见兼容表：Node<18或>22不支持。', 'Node >=18 且 <23。', '@antv/ava@4.*需复查。',
+  ]);
+});
+
+test('retains a leading GitHub review reference when it is the subject, and skips link-only lines', () => {
+  const link = 'https://github.com/tikv/raft-engine/pull/286#discussion_r1118822597';
+  const note = latestDiscussion(base, pull, [comment(2, 2, link + ' is still not addressed. Is there any confusion?')]);
+  assert.deepEqual(note.excerpts, ['#discussion_r1118822597 is still not addressed. Is there any confusion?']);
+  assert.equal(note.suggestion, true);
+  assert.equal(note.url, base + '#issuecomment-2');
+  assert.equal(latestDiscussion(base, pull, [comment(2, 2, link + '\n<https://example.org/>')]), null);
+  assert.equal(latestDiscussion(base, pull, [comment(2, 2, link + ' https://example.org/')]), null);
+  assert.equal(latestDiscussion(base, pull, [comment(2, 2, link + ' <https://example.org/>')]), null);
+});
+
 test('keeps leading numeric bounds while ignoring quoted requests and fenced examples', () => {
   for (const bound of ['>22', '>= 22', '<18', '<=18']) {
     const text = bound + ' 时需要额外检查。';
